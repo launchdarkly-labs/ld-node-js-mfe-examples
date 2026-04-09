@@ -1,0 +1,6 @@
+{
+  "name": "ld-mfe-shared",
+  "version": "1.0.0",
+  "description": "Shared flag key constants and React context contract",
+  "main": "index.js"
+}
