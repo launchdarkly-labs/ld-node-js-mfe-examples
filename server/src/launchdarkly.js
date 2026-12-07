@@ -19,11 +19,13 @@ async function initLDClient() {
     privateAttributes: ['email', 'ssn', 'phoneNumber', 'dateOfBirth', 'accountNumber'],
   };
 
-  if (process.env.LD_BASE_URL) {
-    options.streamUri = `${process.env.LD_BASE_URL}/stream`;
-    options.baseUri = process.env.LD_BASE_URL;
-    options.eventsUri = `${process.env.LD_BASE_URL}/api/events`;
-  }
+  // Service endpoint overrides. Each LD service runs on its own host
+  // (streaming, polling/REST, events), so they must be set independently.
+  // Use these for non-prod LD instances (e.g. staging) or a Relay Proxy
+  // (set all three to the same Relay Proxy base URL).
+  if (process.env.LD_STREAM_URI) options.streamUri = process.env.LD_STREAM_URI;
+  if (process.env.LD_BASE_URI) options.baseUri = process.env.LD_BASE_URI;
+  if (process.env.LD_EVENTS_URI) options.eventsUri = process.env.LD_EVENTS_URI;
 
   ldClient = LaunchDarkly.init(sdkKey, options);
 

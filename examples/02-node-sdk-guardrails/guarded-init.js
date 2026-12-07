@@ -27,7 +27,7 @@ async function evaluate(userId, email, role) {
     kind: 'user',
     key: userId,
     email,
-    custom: { role },
+    role,
   };
 
   const value = await client.variation('sec.kyc.gate', context, false);

@@ -16,6 +16,20 @@ const CUSTOMERS = {
     role: 'admin',
     kycStatus: 'verified',
     accounts: ['acct-789', 'acct-102'],
+    location: {
+      key: 'loc-us-il-chicago',
+      country: 'US',
+      region: 'US-IL',
+      state: 'Illinois',
+      city: 'Chicago',
+      timezone: 'America/Chicago',
+    },
+    language: {
+      key: 'lang-en-US',
+      code: 'en-US',
+      primary: 'en',
+      country: 'US',
+    },
   },
   'user-456': {
     userId: 'user-456',
@@ -29,8 +43,60 @@ const CUSTOMERS = {
     role: 'member',
     kycStatus: 'pending',
     accounts: ['acct-334'],
+    location: {
+      key: 'loc-us-ca-sf',
+      country: 'US',
+      region: 'US-CA',
+      state: 'California',
+      city: 'San Francisco',
+      timezone: 'America/Los_Angeles',
+    },
+    language: {
+      key: 'lang-en-US',
+      code: 'en-US',
+      primary: 'en',
+      country: 'US',
+    },
+  },
+  'user-789': {
+    userId: 'user-789',
+    firstName: 'Maria',
+    lastName: 'Lopez',
+    email: 'maria.lopez@example.com',
+    phone: '(310) 555-0168',
+    ssn: '***-**-2468',
+    ssnFull: '456-78-2468',
+    dateOfBirth: '1978-11-02',
+    role: 'member',
+    kycStatus: 'verified',
+    accounts: ['acct-555'],
+    location: {
+      key: 'loc-us-ca-la',
+      country: 'US',
+      region: 'US-CA',
+      state: 'California',
+      city: 'Los Angeles',
+      timezone: 'America/Los_Angeles',
+    },
+    language: {
+      key: 'lang-es-US',
+      code: 'es-US',
+      primary: 'es',
+      country: 'US',
+    },
   },
 };
+
+/**
+ * Location presets for the host app's demo context switcher. `location: null`
+ * means "derive from the browser's IANA timezone" (the default).
+ */
+const DEMO_LOCATIONS = [
+  { id: 'browser', label: 'Browser timezone', location: null },
+  { id: 'chicago', label: 'Chicago, IL',       location: { key: 'loc-us-il-chicago', country: 'US', region: 'US-IL', state: 'Illinois',   city: 'Chicago',       timezone: 'America/Chicago' } },
+  { id: 'sf',      label: 'San Francisco, CA', location: { key: 'loc-us-ca-sf',      country: 'US', region: 'US-CA', state: 'California', city: 'San Francisco', timezone: 'America/Los_Angeles' } },
+  { id: 'nyc',     label: 'New York, NY',      location: { key: 'loc-us-ny-nyc',     country: 'US', region: 'US-NY', state: 'New York',   city: 'New York',      timezone: 'America/New_York' } },
+];
 
 const ACCOUNTS = {
   'acct-789': {
@@ -63,6 +129,16 @@ const ACCOUNTS = {
     balance: 0,
     owner: 'user-456',
   },
+  'acct-555': {
+    accountId: 'acct-555',
+    accountNumber: '****5519',
+    accountNumberFull: '7730-0012-5519',
+    name: 'Traditional IRA',
+    type: 'retirement',
+    status: 'active',
+    balance: 156204.78,
+    owner: 'user-789',
+  },
 };
 
 const PORTFOLIO_POSITIONS = {
@@ -79,6 +155,11 @@ const PORTFOLIO_POSITIONS = {
     { symbol: 'VBTLX', name: 'Vanguard Total Bond Mkt Index',   shares: 310, price: 10.21,  costBasis: 10.85 },
     { symbol: 'VTIAX', name: 'Vanguard Total Intl Stock Index',  shares: 200, price: 32.45,  costBasis: 29.10 },
   ],
+  'acct-555': [
+    { symbol: 'VTSAX', name: 'Vanguard Total Stock Mkt Index',   shares: 620, price: 131.20, costBasis: 98.40 },
+    { symbol: 'VBTLX', name: 'Vanguard Total Bond Mkt Index',   shares: 1450, price: 10.21, costBasis: 10.60 },
+    { symbol: 'VWELX', name: 'Vanguard Wellington Fund',        shares: 980, price: 46.30,  costBasis: 41.75 },
+  ],
 };
 
 const RECENT_TRANSACTIONS = [
@@ -87,6 +168,9 @@ const RECENT_TRANSACTIONS = [
   { date: '2026-04-02', type: 'SELL',      symbol: 'BND',  shares: 30, amount: 2164.50, account: 'acct-789' },
   { date: '2026-03-28', type: 'TRANSFER',  symbol: '',     shares: 0,  amount: 5000.00, account: 'acct-102' },
   { date: '2026-03-25', type: 'BUY',       symbol: 'VFIAX', shares: 8, amount: 3298.40, account: 'acct-102' },
+  { date: '2026-04-06', type: 'BUY',       symbol: 'VTSAX', shares: 20, amount: 2624.00, account: 'acct-555' },
+  { date: '2026-04-01', type: 'DIVIDEND',  symbol: 'VWELX', shares: 0,  amount: 312.50,  account: 'acct-555' },
+  { date: '2026-03-20', type: 'TRANSFER',  symbol: '',     shares: 0,  amount: 7000.00, account: 'acct-555' },
 ];
 
 /**
@@ -101,10 +185,17 @@ const PII_FIELD_MAP = [
   { field: 'accountNumberFull', sentToLD: false, redacted: true,  usedForTargeting: false, reason: 'Never sent to LD — opaque account key used instead' },
   { field: 'firstName',         sentToLD: false, redacted: true,  usedForTargeting: false, reason: 'Never sent to LD — not needed for any targeting rule' },
   { field: 'lastName',          sentToLD: false, redacted: true,  usedForTargeting: false, reason: 'Never sent to LD — not needed for any targeting rule' },
-  { field: 'role',              sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent as user.custom.role — used for role-based targeting' },
-  { field: 'accountType',       sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent as account.custom.type — used for account-type targeting' },
+  { field: 'role',              sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent as user.role — used for role-based targeting (e.g. the "admins" segment)' },
+  { field: 'accountType',       sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent as account.type — used for account-type targeting (e.g. retirement trade limits)' },
   { field: 'userId (key)',      sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Opaque key, not PII — required for consistent flag evaluation' },
   { field: 'accountId (key)',   sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Opaque key, not PII — required for consistent flag evaluation' },
+  { field: 'location.country',  sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent on the location context kind — supports country/region targeting (e.g. regulated features)' },
+  { field: 'location.region',   sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent on the location context kind — ISO 3166-2 region (e.g. US-IL) for state-level targeting' },
+  { field: 'location.state',    sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent on the location context kind — human-readable state name for U.S. state targeting rules' },
+  { field: 'location.city',     sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent on the location context kind — city-level targeting (use sparingly: high cardinality)' },
+  { field: 'location.timezone', sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent on the location context kind — IANA tz from the browser (e.g. America/Chicago) for time-window targeting' },
+  { field: 'language.code',     sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent on the language context kind — BCP-47 tag (e.g. en-US) for locale targeting' },
+  { field: 'language.primary',  sentToLD: true,  redacted: false, usedForTargeting: true,  reason: 'Sent on the language context kind — primary language subtag (e.g. en) for broad-language targeting' },
 ];
 
 /**
@@ -202,7 +293,7 @@ const PROTECTION_LAYERS = [
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CUSTOMERS, ACCOUNTS, PORTFOLIO_POSITIONS, RECENT_TRANSACTIONS, PII_FIELD_MAP, PROTECTION_LAYERS };
+  module.exports = { CUSTOMERS, ACCOUNTS, DEMO_LOCATIONS, PORTFOLIO_POSITIONS, RECENT_TRANSACTIONS, PII_FIELD_MAP, PROTECTION_LAYERS };
 }
 
-export { CUSTOMERS, ACCOUNTS, PORTFOLIO_POSITIONS, RECENT_TRANSACTIONS, PII_FIELD_MAP, PROTECTION_LAYERS };
+export { CUSTOMERS, ACCOUNTS, DEMO_LOCATIONS, PORTFOLIO_POSITIONS, RECENT_TRANSACTIONS, PII_FIELD_MAP, PROTECTION_LAYERS };

@@ -66,9 +66,7 @@ function buildLDContext(req) {
     kind: 'multi',
     user: {
       key: userId,           // opaque ID, not PII
-      custom: {
-        role,                // needed for role-based targeting
-      },
+      role,                  // needed for role-based targeting (top-level attribute)
       _meta: {
         privateAttributes: ['email'],  // used for eval, never stored
       },
@@ -76,9 +74,7 @@ function buildLDContext(req) {
     },
     account: {
       key: accountId,        // opaque ID, not PII
-      custom: {
-        type: accountType,   // needed for account-type targeting
-      },
+      type: accountType,
     },
   };
 }
@@ -423,8 +419,8 @@ async function getBootstrapFlags(userContext) {
     const res = await fetch(`${LD_SERVER_URL}/flags`, {
       headers: {
         'x-user-id': userContext.user?.key || userContext.key || '',
-        'x-account-id': userContext.account?.key || userContext.custom?.accountId || '',
-        'x-user-role': userContext.user?.custom?.role || userContext.custom?.role || '',
+        'x-account-id': userContext.account?.key || '',
+        'x-user-role': userContext.user?.role || '',
       },
     });
 
@@ -876,8 +872,8 @@ This pattern means:
 | `accountNumberFull` | No | N/A | No | Never sent to LD — opaque account key used instead |
 | `firstName` | No | N/A | No | Never sent to LD — not needed for any targeting rule |
 | `lastName` | No | N/A | No | Never sent to LD — not needed for any targeting rule |
-| `role` | Yes | No | Yes | Sent as `user.custom.role` — used for role-based targeting |
-| `accountType` | Yes | No | Yes | Sent as `account.custom.type` — used for account-type targeting |
+| `role` | Yes | No | Yes | Sent as `user.role` — used for role-based targeting |
+| `accountType` | Yes | No | Yes | Sent as `account.type` — used for account-type targeting |
 | `userId` (key) | Yes | No | Yes | Opaque key, not PII — required for consistent flag evaluation |
 | `accountId` (key) | Yes | No | Yes | Opaque key, not PII — required for consistent flag evaluation |
 

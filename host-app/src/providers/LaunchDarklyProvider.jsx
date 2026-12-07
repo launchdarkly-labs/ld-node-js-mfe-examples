@@ -2,19 +2,25 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { withLDProvider } from 'launchdarkly-react-client-sdk';
 import { FlagProvider } from '../context/FlagContext';
 import { readCachedFlags, writeCachedFlags, clearCachedFlags, isCacheFresh } from '../bootstrap/localStorageCache';
+import { contextHeaders } from '../utils/contextHeaders';
+import { getObservabilityPlugins, setSessionAttributes } from '../observability/plugins';
 
 const LD_CLIENT_ID = process.env.REACT_APP_LD_CLIENT_ID;
 const LD_SERVER_URL = process.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
 
 /**
  * Derive a stable cache key from the multi-context object so that
- * different users / accounts each get their own cache entry.
+ * different users / accounts / locations / languages each get their
+ * own cache entry. Critical for staleness prevention — a user changing
+ * location or language must not receive another user's cached flags.
  */
 function contextCacheKey(userContext) {
   if (!userContext) return 'anonymous';
   const userKey = userContext.user?.key || userContext.key || '';
   const acctKey = userContext.account?.key || '';
-  return `${userKey}:${acctKey}`;
+  const locKey = userContext.location?.key || '';
+  const langKey = userContext.language?.key || userContext.language?.code || '';
+  return `${userKey}:${acctKey}:${locKey}:${langKey}`;
 }
 
 /**
@@ -28,11 +34,7 @@ async function getBootstrapFlags(userContext) {
 
   try {
     const res = await fetch(`${LD_SERVER_URL}/flags`, {
-      headers: {
-        'x-user-id': userContext.user?.key || userContext.key || '',
-        'x-account-id': userContext.account?.key || userContext.custom?.accountId || '',
-        'x-user-role': userContext.user?.custom?.role || userContext.custom?.role || '',
-      },
+      headers: contextHeaders(userContext),
     });
 
     if (!res.ok) throw new Error(`Server responded ${res.status}`);
@@ -51,12 +53,12 @@ async function getBootstrapFlags(userContext) {
  * initializes, it renders the FlagProvider which exposes flags to the
  * entire tree (including remote MFEs).
  */
-function AppShell({ children }) {
+function AppShell({ children, serverFlags }) {
   useEffect(() => {
     return () => clearCachedFlags();
   }, []);
 
-  return <FlagProvider>{children}</FlagProvider>;
+  return <FlagProvider serverFlags={serverFlags}>{children}</FlagProvider>;
 }
 
 /**
@@ -78,10 +80,17 @@ export function createLDProvider(userContext, bootstrapFlags) {
       streaming: true,
       useReport: true,
       privateAttributes: ['email', 'ssn', 'phoneNumber', 'dateOfBirth', 'accountNumber'],
+      // Session replay + observability (see observability/plugins.js).
+      // Same instances every rebuild, so a context switch continues one session.
+      plugins: getObservabilityPlugins(),
+      ...(process.env.REACT_APP_LD_STREAM_URL && {
+        streamUrl: process.env.REACT_APP_LD_STREAM_URL,
+      }),
       ...(process.env.REACT_APP_LD_BASE_URL && {
-        streamUrl: `${process.env.REACT_APP_LD_BASE_URL}/stream`,
         baseUrl: process.env.REACT_APP_LD_BASE_URL,
-        eventsUrl: process.env.REACT_APP_LD_BASE_URL,
+      }),
+      ...(process.env.REACT_APP_LD_EVENTS_URL && {
+        eventsUrl: process.env.REACT_APP_LD_EVENTS_URL,
       }),
     },
     reactOptions: {
@@ -104,6 +113,9 @@ export function createLDProvider(userContext, bootstrapFlags) {
  */
 export default function LaunchDarklyProvider({ children, userContext }) {
   const [LDApp, setLDApp] = useState(null);
+  // Latest server-evaluated payload; keeps server-only (sec.*) flag values
+  // available to the tree after the browser SDK takes over client flags.
+  const [serverFlags, setServerFlags] = useState(null);
   const contextRef = useRef(userContext);
   contextRef.current = userContext;
 
@@ -112,6 +124,7 @@ export default function LaunchDarklyProvider({ children, userContext }) {
     if (!isCacheFresh(cacheKey)) {
       getBootstrapFlags(contextRef.current).then((flags) => {
         writeCachedFlags(flags, cacheKey);
+        setServerFlags(flags);
       });
     }
   }, []);
@@ -119,8 +132,19 @@ export default function LaunchDarklyProvider({ children, userContext }) {
   useEffect(() => {
     let cancelled = false;
 
+    // Non-PII persona attributes make sessions filterable in LaunchDarkly
+    // (e.g. demo.role=admin, demo.region=US-CA).
+    setSessionAttributes({
+      'demo.user': userContext?.user?.key,
+      'demo.role': userContext?.user?.role || userContext?.user?.custom?.role,
+      'demo.account_type': userContext?.account?.type || userContext?.account?.custom?.type,
+      'demo.region': userContext?.location?.region,
+      'demo.language': userContext?.language?.code,
+    });
+
     getBootstrapFlags(userContext).then((bootstrapFlags) => {
       if (cancelled) return;
+      setServerFlags(bootstrapFlags);
       const Provider = createLDProvider(userContext, bootstrapFlags);
       setLDApp(() => Provider);
     });
@@ -141,5 +165,5 @@ export default function LaunchDarklyProvider({ children, userContext }) {
 
   if (!LDApp) return null;
 
-  return <LDApp>{children}</LDApp>;
+  return <LDApp serverFlags={serverFlags}>{children}</LDApp>;
 }

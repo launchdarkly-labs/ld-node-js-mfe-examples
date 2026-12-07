@@ -2,8 +2,75 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import LaunchDarklyProvider from './providers/LaunchDarklyProvider';
 import { useFlagContext } from './context/FlagContext';
 import { FLAG_KEYS } from './shared/flag-keys';
-import { PII_FIELD_MAP, PROTECTION_LAYERS } from './shared/demo-data';
+import { PII_FIELD_MAP, PROTECTION_LAYERS, CUSTOMERS, ACCOUNTS, DEMO_LOCATIONS } from './shared/demo-data';
+import { getBrowserDerivedLocation } from './utils/browserLocation';
+import { contextHeaders } from './utils/contextHeaders';
+import { trackEvent, recordError } from './observability/plugins';
+import IssueSimulator from './observability/IssueSimulator';
 import './styles.css';
+
+const DEMO_USER_ID = 'user-123';
+
+/**
+ * Build the LD multi-context the React SDK initializes with.
+ * MUST mirror the server's buildLDContext shape so client-side and
+ * server-side evaluations reach the same result.
+ *
+ * Attributes are top-level on each context kind (user.role, account.type,
+ * location.region, language.primary) so segments and targeting rules can
+ * reference them directly.
+ *
+ * Sources:
+ *  - user/account/role/type: simulated identity from CUSTOMERS / ACCOUNTS
+ *  - location: a demo preset, or the browser-local IANA timezone via Intl
+ *    (+ heuristic US map); forwarded to the server on every request
+ *  - language: the customer's preferred language, else navigator.language
+ */
+function buildHostContext(userId, locationId = 'browser') {
+  const customer = CUSTOMERS[userId] || {};
+  const accountId = customer.accounts?.[0] || 'acct-789';
+  const account = ACCOUNTS[accountId] || {};
+
+  const browserLocale = (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
+  const code = customer.language?.code || browserLocale;
+  const primary = code.split('-')[0];
+  const country = code.includes('-') ? code.split('-')[1] : customer.language?.country || 'US';
+
+  const preset = DEMO_LOCATIONS.find((l) => l.id === locationId);
+  const location = preset?.location ? { ...preset.location } : getBrowserDerivedLocation();
+
+  return {
+    kind: 'multi',
+    user: { key: userId, role: customer.role || 'member' },
+    account: { key: accountId, type: account.type || 'brokerage' },
+    location,
+    language: {
+      key: `lang-${code}`,
+      code,
+      primary,
+      country,
+    },
+  };
+}
+
+/** Fallback when cfg.dashboard.layout is unavailable (matches the "compact" variation). */
+const DEFAULT_DASHBOARD_LAYOUT = { layout: 'compact', density: 'compact', widgets: ['balances', 'transactions'] };
+const DEFAULT_TRADE_LIMIT = 5000;
+
+const DISCLOSURES = {
+  standard: {
+    title: 'Important Disclosure',
+    body: 'Investment products are not FDIC insured, are not bank guaranteed, and may lose value.',
+  },
+  'ca-privacy': {
+    title: 'California Privacy Notice (CCPA)',
+    body: 'California residents have the right to know what personal information we collect and to opt out of its sale. Investment products are not FDIC insured and may lose value.',
+  },
+  'il-fiduciary': {
+    title: 'Illinois Fiduciary Disclosure',
+    body: 'Advisory services in Illinois are provided under a fiduciary standard. Investment products are not FDIC insured and may lose value.',
+  },
+};
 
 const LD_SERVER = process.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
 
@@ -14,6 +81,15 @@ function formatCurrency(n) {
 function FlagBadge({ value }) {
   if (typeof value === 'boolean') {
     return <span className={`badge ${value ? 'badge--on' : 'badge--off'}`}>{value ? 'ON' : 'OFF'}</span>;
+  }
+  if (value === undefined || value === null) {
+    return <span className="badge badge--caution">unavailable</span>;
+  }
+  if (typeof value === 'object') {
+    return <span className="badge badge--info mono" style={{ fontSize: 10 }}>{JSON.stringify(value)}</span>;
+  }
+  if (typeof value === 'number') {
+    return <span className="badge badge--info">{value.toLocaleString('en-US')}</span>;
   }
   return <span className="badge badge--info">{String(value)}</span>;
 }
@@ -45,6 +121,8 @@ function Sidebar({ activeTab, onTabChange }) {
             <div
               key={item.id}
               className={`sidebar__item ${activeTab === item.id ? 'sidebar__item--active' : ''}`}
+              id={`nav-${item.id}`}
+              data-testid={`nav-${item.id}`}
               onClick={() => onTabChange(item.id)}
             >
               <span>{item.icon}</span> {item.name}
@@ -60,8 +138,20 @@ function Sidebar({ activeTab, onTabChange }) {
 function DashboardPage({ profile }) {
   const flags = useFlagContext();
   const showNewDashboard = flags[FLAG_KEYS.NEW_DASHBOARD];
+  // JSON multivariate flag: which widgets render and how dense the layout is.
+  const layoutFlag = flags[FLAG_KEYS.DASHBOARD_LAYOUT];
+  const layout = layoutFlag && typeof layoutFlag === 'object' ? layoutFlag : DEFAULT_DASHBOARD_LAYOUT;
+  const widgets = new Set(layout.widgets || []);
+  // String multivariate flag targeted by location.region.
+  const disclosureKey = flags[FLAG_KEYS.DISCLOSURE_VARIANT];
+  const disclosure = DISCLOSURES[disclosureKey] || DISCLOSURES.standard;
+
   const accounts = profile?.accounts || [];
   const totalBalance = accounts.reduce((s, a) => s + a.balance, 0);
+  const positions = Object.values(profile?.positions || {}).flat();
+  const marketValue = positions.reduce((s, p) => s + p.shares * p.price, 0);
+  const costBasis = positions.reduce((s, p) => s + p.shares * p.costBasis, 0);
+  const gain = marketValue - costBasis;
 
   return (
     <>
@@ -71,26 +161,83 @@ function DashboardPage({ profile }) {
           ? 'You are seeing the redesigned dashboard experience.'
           : 'Classic dashboard view.'}
         {' '}<FlagBadge value={showNewDashboard} />
+        {' '}&middot; Layout: <span className="badge badge--info">{layout.layout}</span>
+        <span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>
+          ({(layout.widgets || []).length} widgets via <code>cfg.dashboard.layout</code>)
+        </span>
       </p>
 
-      <div className="card-grid">
-        <div className="card card--primary">
-          <div className="card__label">Total Portfolio Value</div>
-          <div className="card__value">{formatCurrency(totalBalance)}</div>
-          <div className="card__detail">{accounts.length} account{accounts.length !== 1 ? 's' : ''}</div>
-        </div>
-        {accounts.map((a) => (
-          <div className="card card--accent" key={a.accountId}>
-            <div className="card__label">{a.name}</div>
-            <div className="card__value">{formatCurrency(a.balance)}</div>
-            <div className="card__detail">
-              Acct # {a.accountNumber} &middot; <span className={`badge ${a.status === 'active' ? 'badge--on' : 'badge--caution'}`}>{a.status}</span>
-            </div>
+      {widgets.has('balances') && (
+        <div className="card-grid">
+          <div className="card card--primary">
+            <div className="card__label">Total Portfolio Value</div>
+            <div className="card__value">{formatCurrency(totalBalance)}</div>
+            <div className="card__detail">{accounts.length} account{accounts.length !== 1 ? 's' : ''}</div>
           </div>
-        ))}
-      </div>
+          {accounts.map((a) => (
+            <div className="card card--accent" key={a.accountId}>
+              <div className="card__label">{a.name}</div>
+              <div className="card__value">{formatCurrency(a.balance)}</div>
+              <div className="card__detail">
+                Acct # {a.accountNumber} &middot; <span className={`badge ${a.status === 'active' ? 'badge--on' : 'badge--caution'}`}>{a.status}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
-      <RecentTransactions transactions={profile?.transactions || []} />
+      {widgets.has('performance') && (
+        <div className="card-grid">
+          <div className="card card--success">
+            <div className="card__label">Market Value</div>
+            <div className="card__value">{formatCurrency(marketValue)}</div>
+            <div className="card__detail">{positions.length} positions</div>
+          </div>
+          <div className={`card ${gain >= 0 ? 'card--success' : 'card--danger'}`}>
+            <div className="card__label">Unrealized Gain/Loss</div>
+            <div className="card__value"><span className={gain >= 0 ? 'gain' : 'loss'}>{formatCurrency(gain)}</span></div>
+            <div className="card__detail">{costBasis ? ((gain / costBasis) * 100).toFixed(2) : '0.00'}% vs cost basis</div>
+          </div>
+        </div>
+      )}
+
+      {widgets.has('alerts') && (
+        <div className="section">
+          <div className="section__title">Alerts</div>
+          <ul style={{ marginTop: 10, paddingLeft: 20, fontSize: 13 }}>
+            <li>Quarterly statements are available for download.</li>
+            <li>Tax documents (1099) will be posted by Feb 15.</li>
+            {accounts.some((a) => a.status !== 'active') && <li style={{ color: 'var(--color-warning)' }}>An account is pending KYC verification.</li>}
+          </ul>
+        </div>
+      )}
+
+      {widgets.has('transactions') && <RecentTransactions transactions={profile?.transactions || []} />}
+
+      {widgets.has('audit') && (
+        <div className="section">
+          <div className="section__title">Admin Audit Trail <span className="badge badge--caution" style={{ marginLeft: 8, fontSize: 10 }}>admins segment</span></div>
+          <table className="data-table" style={{ marginTop: 12 }}>
+            <thead><tr><th>When</th><th>Actor</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td className="mono">2026-04-07 09:12</td><td>user-123</td><td>Viewed NPPI fields (sec.nppi.access = true)</td></tr>
+              <tr><td className="mono">2026-04-06 16:40</td><td>user-123</td><td>Approved funding source change</td></tr>
+              <tr><td className="mono">2026-04-05 11:03</td><td>system</td><td>Flag rel.dashboard.v3 rollout increased to 50%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="section" style={{ borderLeft: '4px solid var(--color-warning)' }}>
+        <div className="section__title" style={{ fontSize: 13 }}>
+          {disclosure.title}
+          <span className="badge badge--info" style={{ marginLeft: 8, fontSize: 10 }}>{disclosureKey || 'standard'}</span>
+        </div>
+        <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{disclosure.body}</p>
+        <p className="muted" style={{ fontSize: 11, marginTop: 6 }}>
+          Variant chosen by <code>ui.disclosure.variant</code> rules on <code>location.region</code>. Change the location in the top bar to see it switch.
+        </p>
+      </div>
     </>
   );
 }
@@ -122,11 +269,36 @@ function RecentTransactions({ transactions }) {
 
 // ─── Accounts Page ──────────────────────────────────────────
 function AccountsPage({ profile }) {
+  const flags = useFlagContext();
   const accounts = profile?.accounts || [];
+  // Number multivariate flag: per-order ceiling, targeted by account.type and the admins segment.
+  const rawLimit = flags[FLAG_KEYS.TRADE_LIMIT];
+  const tradeLimit = typeof rawLimit === 'number' ? rawLimit : DEFAULT_TRADE_LIMIT;
+  const primary = accounts[0];
+
   return (
     <>
       <h1 className="page-title">Accounts</h1>
-      <p className="page-subtitle">Linked accounts for {profile?.customer?.firstName} {profile?.customer?.lastName}</p>
+      <p className="page-subtitle">Linked accounts for <span className="highlight-mask">{profile?.customer?.firstName} {profile?.customer?.lastName}</span></p>
+
+      <div className="card-grid">
+        <div className="card card--warning">
+          <div className="card__label">Max Order Size</div>
+          <div className="card__value">{formatCurrency(tradeLimit)}</div>
+          <div className="card__detail">
+            <code>lim.trade.maxOrderSize</code> for account type <span className="badge badge--accent">{primary?.type || 'brokerage'}</span>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card__label">How this limit is chosen</div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.6 }}>
+            Rule 1: <strong>admins</strong> segment &rarr; $100,000<br />
+            Rule 2: <code>account.type</code> is <code>retirement</code> &rarr; $25,000<br />
+            Default: $5,000
+          </div>
+        </div>
+      </div>
+
       <div className="section">
         <table className="data-table">
           <thead>
@@ -155,6 +327,15 @@ function AccountOpeningPage() {
   const v2Enabled = flags[FLAG_KEYS.ACCOUNT_OPEN_V2];
   const step4Enabled = flags[FLAG_KEYS.ACCOUNT_OPEN_STEP4];
 
+  const onStepClick = (s, i) => {
+    trackEvent(s.status === 'locked' ? 'account_opening_blocked' : 'account_opening_step_viewed', {
+      step: i + 1,
+      label: s.label,
+      v2: Boolean(v2Enabled),
+      step4Enabled: Boolean(step4Enabled),
+    });
+  };
+
   const steps = [
     { label: 'Personal Info', status: 'complete' },
     { label: 'Identity Verification', status: 'complete' },
@@ -175,7 +356,14 @@ function AccountOpeningPage() {
       <div className="section">
         <div className="steps">
           {steps.map((s, i) => (
-            <div key={i} className={`step step--${s.status}`}>
+            <div
+              key={i}
+              className={`step step--${s.status}`}
+              id={`opening-step-${i + 1}`}
+              data-testid={`opening-step-${i + 1}`}
+              onClick={() => onStepClick(s, i)}
+              style={{ cursor: 'pointer' }}
+            >
               <strong>Step {i + 1}</strong><br />{s.label}
               {s.status === 'locked' && <div style={{ fontSize: 10, marginTop: 4 }}>Flag gated</div>}
             </div>
@@ -196,7 +384,8 @@ function AccountOpeningPage() {
 function PortfolioPage({ profile }) {
   const flags = useFlagContext();
   const isRedesign = flags[FLAG_KEYS.PORTFOLIO_REDESIGN];
-  const positions = profile?.positions?.['acct-789'] || [];
+  const primaryAccount = profile?.accounts?.[0];
+  const positions = (primaryAccount && profile?.positions?.[primaryAccount.accountId]) || [];
   const totalValue = positions.reduce((s, p) => s + p.shares * p.price, 0);
   const totalCost = positions.reduce((s, p) => s + p.shares * p.costBasis, 0);
   const totalGain = totalValue - totalCost;
@@ -225,7 +414,7 @@ function PortfolioPage({ profile }) {
             </div>
           </div>
           <div className="section">
-            <div className="section__title">Holdings — Individual Brokerage (****7234)</div>
+            <div className="section__title">Holdings — {primaryAccount?.name} ({primaryAccount?.accountNumber})</div>
             <table className="data-table" style={{ marginTop: 12 }}>
               <thead>
                 <tr><th>Symbol</th><th>Name</th><th>Shares</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Market Value</th><th style={{ textAlign: 'right' }}>Gain/Loss</th></tr>
@@ -277,6 +466,7 @@ const FLAG_META = {
     evaluation: 'client',
     confidential: false,
     piiNote: null,
+    targeting: 'ON. Rule: segment <beta-testers> → true. Default (fallthrough): false.',
   },
   [FLAG_KEYS.ACCOUNT_OPEN_STEP4]: {
     name: 'Account Opening Step 4',
@@ -286,6 +476,7 @@ const FLAG_META = {
     evaluation: 'client',
     confidential: false,
     piiNote: null,
+    targeting: 'ON. Prerequisite: acctOpn.v2.enabled must be true. Default: true.',
   },
   [FLAG_KEYS.ACCOUNT_FUND_GUARD]: {
     name: 'Account Funding Guard',
@@ -295,6 +486,7 @@ const FLAG_META = {
     evaluation: 'client',
     confidential: false,
     piiNote: null,
+    targeting: 'ON. No rules — serves true to everyone until toggled OFF (kill switch).',
   },
   [FLAG_KEYS.KYC_GATE]: {
     name: 'KYC Verification Gate',
@@ -304,6 +496,7 @@ const FLAG_META = {
     evaluation: 'server',
     confidential: true,
     piiNote: 'Targeting rules reference user roles and KYC status tied to identity verification. clientSideAvailability is disabled — the browser SDK cannot see this flag.',
+    targeting: 'ON. Individual target: user-123 → true. Default: false.',
   },
   [FLAG_KEYS.NPPI_ACCESS]: {
     name: 'NPPI Data Access',
@@ -313,6 +506,7 @@ const FLAG_META = {
     evaluation: 'server',
     confidential: true,
     piiNote: 'Governs access to the most sensitive financial data protected under GLBA. Targeting rules (e.g. account type) must not be observable from the client.',
+    targeting: 'ON. Rule: segment <admins> AND segment <brokerage-accounts> → true. Default: false.',
   },
   [FLAG_KEYS.FUNDING_SOURCE]: {
     name: 'Funding Source',
@@ -322,6 +516,7 @@ const FLAG_META = {
     evaluation: 'server',
     confidential: true,
     piiNote: 'Funding method availability may be tied to regulatory status, account verification level, or fraud risk scoring.',
+    targeting: 'ON. Rule: segment <california-residents> → false. Default: true.',
   },
   [FLAG_KEYS.NEW_DASHBOARD]: {
     name: 'Dashboard v3 Redesign',
@@ -331,6 +526,7 @@ const FLAG_META = {
     evaluation: 'client',
     confidential: false,
     piiNote: null,
+    targeting: 'ON. Rule: segment <beta-testers> → true. Default: 50% rollout bucketed by user key.',
   },
   [FLAG_KEYS.PORTFOLIO_REDESIGN]: {
     name: 'Portfolio Redesign',
@@ -340,6 +536,7 @@ const FLAG_META = {
     evaluation: 'client',
     confidential: false,
     piiNote: null,
+    targeting: 'ON. Rule: user.role is admin → true. Default: 25% rollout bucketed by user key.',
   },
   [FLAG_KEYS.CHECKOUT_VARIANT]: {
     name: 'Checkout Experiment',
@@ -349,6 +546,7 @@ const FLAG_META = {
     evaluation: 'client',
     confidential: false,
     piiNote: null,
+    targeting: 'ON. Default: 34/33/33 rollout across control / streamlined / one-click, bucketed by user key.',
   },
   [FLAG_KEYS.ONBOARDING_FLOW]: {
     name: 'Onboarding Flow Experiment',
@@ -358,6 +556,37 @@ const FLAG_META = {
     evaluation: 'client',
     confidential: false,
     piiNote: null,
+    targeting: 'ON. Rule: account.type is retirement → guided. Default: 50/50 default / minimal.',
+  },
+  [FLAG_KEYS.DASHBOARD_LAYOUT]: {
+    name: 'Dashboard Layout (JSON)',
+    type: 'json',
+    description: 'JSON multivariate flag: { layout, density, widgets[] }. Drives which dashboard widgets render.',
+    useCase: 'Ship configuration, not just booleans. Admins get an audit widget, beta testers get the expanded layout, everyone else compact.',
+    evaluation: 'client',
+    confidential: false,
+    piiNote: null,
+    targeting: 'ON. Rule 1: segment <admins> → admin layout. Rule 2: segment <beta-testers> → expanded. Default: compact.',
+  },
+  [FLAG_KEYS.TRADE_LIMIT]: {
+    name: 'Max Order Size (number)',
+    type: 'number',
+    description: 'Numeric multivariate flag: maximum per-order notional in USD.',
+    useCase: 'Operational limits tuned per account type or role without a deploy. Shown on the Accounts page.',
+    evaluation: 'client',
+    confidential: false,
+    piiNote: null,
+    targeting: 'ON. Rule 1: segment <admins> → 100000. Rule 2: account.type is retirement → 25000. Default: 5000.',
+  },
+  [FLAG_KEYS.DISCLOSURE_VARIANT]: {
+    name: 'Regulatory Disclosure (string)',
+    type: 'string',
+    description: 'String multivariate flag selecting the disclosure copy: standard / ca-privacy / il-fiduciary.',
+    useCase: 'Location-based content targeting on the location context kind. Shown at the bottom of the Dashboard.',
+    evaluation: 'client',
+    confidential: false,
+    piiNote: null,
+    targeting: 'ON. Rule 1: location.region is US-CA → ca-privacy. Rule 2: location.region is US-IL → il-fiduciary. Default: standard.',
   },
 };
 
@@ -367,6 +596,7 @@ const FLAG_GROUPS = [
   { label: 'Security (server-side)', keys: [FLAG_KEYS.KYC_GATE, FLAG_KEYS.NPPI_ACCESS, FLAG_KEYS.FUNDING_SOURCE] },
   { label: 'Releases', keys: [FLAG_KEYS.NEW_DASHBOARD, FLAG_KEYS.PORTFOLIO_REDESIGN] },
   { label: 'Experiments', keys: [FLAG_KEYS.CHECKOUT_VARIANT, FLAG_KEYS.ONBOARDING_FLOW] },
+  { label: 'Configuration (multivariate)', keys: [FLAG_KEYS.DASHBOARD_LAYOUT, FLAG_KEYS.TRADE_LIMIT, FLAG_KEYS.DISCLOSURE_VARIANT] },
 ];
 
 // ─── Flag Status Page ───────────────────────────────────────
@@ -427,6 +657,9 @@ function FlagStatusPage() {
 
                       <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>Use case</span>
                       <span>{meta.useCase}</span>
+
+                      <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>Targeting</span>
+                      <span>{meta.targeting || 'No rules configured.'}</span>
 
                       <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>Evaluation</span>
                       <span>
@@ -535,15 +768,15 @@ function FlagStatusPage() {
 }
 
 // ─── PII / Context Audit Page ───────────────────────────────
-function PIIAuditPage({ profile }) {
+function PIIAuditPage({ profile, headers }) {
   const [audit, setAudit] = useState(null);
 
   useEffect(() => {
-    fetch(`${LD_SERVER}/context-audit`)
+    fetch(`${LD_SERVER}/context-audit`, { headers })
       .then((r) => r.json())
       .then(setAudit)
       .catch(() => {});
-  }, []);
+  }, [headers]);
 
   const customer = profile?.customer;
 
@@ -612,7 +845,8 @@ function PIIAuditPage({ profile }) {
         <div className="pii-panel__title">Customer Data in the App</div>
         <div className="pii-panel__subtitle">This is what the application has access to from the identity provider and core banking system.</div>
         {customer && (
-          <table className="data-table">
+          // highlight-mask: always masked in session replay, whatever the privacy setting.
+          <table className="data-table highlight-mask">
             <thead><tr><th>Field</th><th>Value</th></tr></thead>
             <tbody>
               <tr><td>Name</td><td style={{ fontWeight: 600 }}>{customer.firstName} {customer.lastName}</td></tr>
@@ -702,7 +936,7 @@ function PIIAuditPage({ profile }) {
 }
 
 // ─── Security Gates Page ────────────────────────────────────
-function SecurityPage() {
+function SecurityPage({ headers }) {
   const flags = useFlagContext();
   const [secureResult, setSecureResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -710,14 +944,16 @@ function SecurityPage() {
   const testSecureAction = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${LD_SERVER}/secure-action`, { method: 'POST' });
+      const res = await fetch(`${LD_SERVER}/secure-action`, { method: 'POST', headers });
       const data = await res.json();
       setSecureResult({ status: res.status, ...data });
+      trackEvent(data.success ? 'secure_action_granted' : 'secure_action_denied', { status: res.status });
     } catch (err) {
       setSecureResult({ status: 0, error: err.message });
+      recordError(err, 'secure-action request failed');
     }
     setLoading(false);
-  }, []);
+  }, [headers]);
 
   return (
     <>
@@ -746,6 +982,8 @@ function SecurityPage() {
         <div className="section__header">
           <div className="section__title">Test Server-Side Enforcement</div>
           <button
+            id="secure-action-btn"
+            data-testid="secure-action-btn"
             onClick={testSecureAction}
             disabled={loading}
             style={{
@@ -773,21 +1011,61 @@ function SecurityPage() {
           </div>
         )}
       </div>
+
+      <IssueSimulator headers={headers} />
     </>
   );
 }
 
+// ─── Demo Context Switcher ──────────────────────────────────
+/**
+ * Lets the demo switch the signed-in user and simulated location. Changing
+ * either rebuilds the LD context, re-bootstraps from the server and
+ * re-initializes the React SDK — so every flag re-evaluates against the new
+ * context and segment membership.
+ */
+function DemoContextSwitcher({ demo }) {
+  const selectStyle = {
+    fontSize: 12, padding: '4px 8px', borderRadius: 6,
+    border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-text)',
+  };
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginRight: 16 }}>
+      <span className="muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.04em' }}>Demo context</span>
+      <select style={selectStyle} value={demo.userId} onChange={(e) => demo.setUserId(e.target.value)} aria-label="Demo user" data-testid="demo-user-select" className="highlight-mask">
+        {Object.values(CUSTOMERS).map((c) => (
+          <option key={c.userId} value={c.userId}>
+            {c.firstName} {c.lastName} · {c.role} · {ACCOUNTS[c.accounts[0]]?.type}
+          </option>
+        ))}
+      </select>
+      <select style={selectStyle} value={demo.locationId} onChange={(e) => demo.setLocationId(e.target.value)} aria-label="Demo location" data-testid="demo-location-select">
+        {DEMO_LOCATIONS.map((l) => (
+          <option key={l.id} value={l.id}>{l.label}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 // ─── Main Dashboard Shell ───────────────────────────────────
-function Dashboard() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+function Dashboard({ userContext, demo }) {
+  const [activeTab, setActiveTabState] = useState('dashboard');
+  const setActiveTab = useCallback((tab) => {
+    setActiveTabState(tab);
+    trackEvent('tab_viewed', { tab });
+  }, []);
   const [profile, setProfile] = useState(null);
+  // Same headers the bootstrap request sends, so every server call resolves
+  // the same identity/context as the React SDK.
+  const headers = useMemo(() => contextHeaders(userContext), [userContext]);
 
   useEffect(() => {
-    fetch(`${LD_SERVER}/user-profile`)
+    fetch(`${LD_SERVER}/user-profile`, { headers })
       .then((r) => r.json())
       .then(setProfile)
       .catch(console.error);
-  }, []);
+  }, [headers]);
 
   const customer = profile?.customer;
 
@@ -797,8 +1075,8 @@ function Dashboard() {
     opening:   <AccountOpeningPage />,
     portfolio: <PortfolioPage profile={profile} />,
     flags:     <FlagStatusPage />,
-    pii:       <PIIAuditPage profile={profile} />,
-    security:  <SecurityPage />,
+    pii:       <PIIAuditPage profile={profile} headers={headers} />,
+    security:  <SecurityPage headers={headers} />,
   };
 
   return (
@@ -808,11 +1086,12 @@ function Dashboard() {
           Demo Financial <span>MFE Demo</span>
         </div>
         <div className="top-bar__user">
+          <DemoContextSwitcher demo={demo} />
           {customer && (
             <>
-              <span>{customer.firstName} {customer.lastName}</span>
+              <span className="highlight-mask">{customer.firstName} {customer.lastName}</span>
               <span className="muted" style={{ fontSize: 12 }}>({customer.role})</span>
-              <div className="top-bar__avatar">
+              <div className="top-bar__avatar highlight-mask">
                 {customer.firstName?.[0]}{customer.lastName?.[0]}
               </div>
             </>
@@ -829,15 +1108,17 @@ function Dashboard() {
 
 // ─── App Root ───────────────────────────────────────────────
 export default function App() {
-  const userContext = useMemo(() => ({
-    kind: 'multi',
-    user: { key: 'user-123', custom: { role: 'admin' } },
-    account: { key: 'acct-789', custom: { type: 'brokerage' } },
-  }), []);
+  const [userId, setUserId] = useState(DEMO_USER_ID);
+  const [locationId, setLocationId] = useState('browser');
+  const userContext = useMemo(() => buildHostContext(userId, locationId), [userId, locationId]);
+  const demo = useMemo(
+    () => ({ userId, setUserId, locationId, setLocationId }),
+    [userId, locationId]
+  );
 
   return (
     <LaunchDarklyProvider userContext={userContext}>
-      <Dashboard />
+      <Dashboard userContext={userContext} demo={demo} />
     </LaunchDarklyProvider>
   );
 }

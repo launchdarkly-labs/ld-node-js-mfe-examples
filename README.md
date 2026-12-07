@@ -23,7 +23,7 @@ Each code example maps directly to a numbered question in [`arch-questions.md`](
 
 ## Repository Structure
 
-```
+```text
 ├── server/               Node.js Express server — LD Node Server SDK
 │   ├── src/
 │   │   ├── index.js              Server entry point
@@ -84,10 +84,14 @@ Each code example maps directly to a numbered question in [`arch-questions.md`](
 │   ├── 10-flag-naming/
 │   ├── 11-rollouts/
 │   ├── 12-experiments/
-│   └── 13-housekeeping/
+│   ├── 13-housekeeping/
+│   └── 14-session-replay/
+│
+├── traffic/              Playwright traffic generator for session replay demos
 │
 └── docs/
-    └── pii-and-node-sdk-patterns.md   Detailed PII handling guide
+    ├── pii-and-node-sdk-patterns.md   Detailed PII handling guide
+    └── session-replay/                Session replay, Vega and MCP demo guides
 ```
 
 ---
@@ -120,12 +124,23 @@ cp host-app/.env.example host-app/.env
 # Edit each .env with your LD SDK key and client-side ID
 ```
 
-### 3. Create demo flags (optional)
+With no endpoint overrides set, both SDKs talk to LaunchDarkly production.
+Only set the `*_URI` / `*_URL` overrides for a Relay Proxy or a non-production
+LaunchDarkly instance.
 
-The included script bulk-creates all flags used in the demo via the LaunchDarkly API:
+### 3. Create demo flags, segments and targeting
+
+Two scripts set up everything the demo expects via the LaunchDarkly REST API.
+`create-flags.sh` creates the 13 flags (boolean, string, number and JSON
+variations; the `sec.*` flags are created with client-side availability
+disabled). `setup-targeting.sh` creates four segments and configures every
+flag's rules, individual targets, prerequisites and percentage rollouts. Both
+are idempotent.
 
 ```bash
-LD_API_TOKEN=api-xxx PROJECT_KEY=your-project ./scripts/create-flags.sh
+export LD_API_TOKEN=api-xxx PROJECT_KEY=your-project ENVIRONMENT_KEY=production
+./scripts/create-flags.sh
+./scripts/setup-targeting.sh
 ```
 
 ### 4. Start the server
@@ -155,14 +170,26 @@ The remote app does **not** initialize the LaunchDarkly SDK. It consumes flags f
 ```bash
 cd remote-app
 npm install
-npm start
+npm start      # serves on http://localhost:3002 so it doesn't collide with the host
 ```
+
+### 7. Generate session replay traffic (optional)
+
+The host app records [session replays](https://launchdarkly.com/docs/home/observability/session-replay) to LaunchDarkly. To generate sessions with Playwright:
+
+```bash
+cd traffic
+npm install && npx playwright install chromium
+npm run traffic:demo
+```
+
+See [docs/session-replay](docs/session-replay/README.md) for the session replay, Vega and MCP demo guides. `npm run test:coverage` in `traffic/` checks that every query in those guides has matching traffic.
 
 ---
 
 ## Architecture Overview
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                      Host App (Shell)                   │
 │  ┌─────────────────────────────────────────────────┐    │
@@ -222,6 +249,7 @@ Each example is a self-contained snippet with its own README. They map 1:1 to th
 | 11 | [Rollouts](./examples/11-rollouts/) | `percentage-rollout.jsx`, `kill-switch.jsx`, `flag-prerequisites.js` | Percentage rollouts, kill-switch handling, flag prerequisites |
 | 12 | [Experiments](./examples/12-experiments/) | `experiment-setup.jsx`, `stable-assignment.jsx` | Multi-variant experiments with metric tracking and stable assignment |
 | 13 | [Housekeeping](./examples/13-housekeeping/) | `flag-registry.js`, `monorepo-strategy.md` | Flag ownership registry and monorepo project strategy |
+| 14 | [Session Replay](./examples/14-session-replay/) | `observability-plugins.jsx` | Session replay + observability plugins, PII masking, custom events |
 
 ---
 
@@ -233,7 +261,9 @@ Each example is a self-contained snippet with its own README. They map 1:1 to th
 |----------|----------|-------------|
 | `LD_SDK_KEY` | Yes | LaunchDarkly server-side SDK key |
 | `PORT` | No | Server port (default: `3001`) |
-| `LD_BASE_URL` | No | Override LD endpoints (for Relay Proxy or private instances) |
+| `LD_STREAM_URI` | No | Override the LD streaming endpoint (Relay Proxy or non-prod instance) |
+| `LD_BASE_URI` | No | Override the LD polling/REST endpoint |
+| `LD_EVENTS_URI` | No | Override the LD events endpoint |
 
 ### Host App (`host-app/.env`)
 
@@ -241,7 +271,9 @@ Each example is a self-contained snippet with its own README. They map 1:1 to th
 |----------|----------|-------------|
 | `REACT_APP_LD_CLIENT_ID` | Yes | LaunchDarkly client-side ID |
 | `REACT_APP_LD_SERVER_URL` | No | Server URL for bootstrap (default: `http://localhost:3001`) |
-| `REACT_APP_LD_BASE_URL` | No | Override LD endpoints (for Relay Proxy or private instances) |
+| `REACT_APP_LD_STREAM_URL` | No | Override the LD streaming endpoint (Relay Proxy or non-prod instance) |
+| `REACT_APP_LD_BASE_URL` | No | Override the LD polling/REST endpoint |
+| `REACT_APP_LD_EVENTS_URL` | No | Override the LD events endpoint |
 
 ### Flag Setup Script
 
@@ -256,27 +288,55 @@ Each example is a self-contained snippet with its own README. They map 1:1 to th
 
 ## Flag Setup
 
-The demo uses these flag keys (defined in `shared/flag-keys.js`):
+The demo uses these flag keys (defined in `shared/flag-keys.js`). Targeting is what `scripts/setup-targeting.sh` configures.
 
-| Key | Type | Purpose | Evaluate |
-|-----|------|---------|----------|
-| `acctOpn.step4.enabled` | Boolean | Account opening step 4 gate | Client |
-| `acctOpn.v2.enabled` | Boolean | Account opening v2 master toggle | Client |
-| `acctFund.guard.v2` | Boolean | Account funding guard | Client |
-| `sec.kyc.gate` | Boolean | KYC verification gate | **Server only** |
-| `sec.nppi.access` | Boolean | NPPI data access control | **Server only** |
-| `sec.fundingSrc.enabled` | Boolean | Funding source toggle | **Server only** |
-| `rel.dashboard.v3` | Boolean | Dashboard v3 redesign rollout | Client |
-| `rel.portfolio.redesign` | Boolean | Portfolio redesign rollout | Client |
-| `exp.checkout.variant` | String | Checkout A/B/C experiment | Client |
-| `exp.onboarding.flow` | String | Onboarding experience experiment | Client |
+| Key | Type | Purpose | Evaluate | Targeting |
+|-----|------|---------|----------|-----------|
+| `acctOpn.v2.enabled` | Boolean | Account opening v2 master toggle | Client | Segment `beta-testers` → on; default off |
+| `acctOpn.step4.enabled` | Boolean | Account opening step 4 gate | Client | Prerequisite: `acctOpn.v2.enabled` = true |
+| `acctFund.guard.v2` | Boolean | Account funding guard (kill switch) | Client | On for everyone |
+| `sec.kyc.gate` | Boolean | KYC verification gate | **Server only** | Individual target `user-123` |
+| `sec.nppi.access` | Boolean | NPPI data access control | **Server only** | Segment `admins` AND segment `brokerage-accounts` |
+| `sec.fundingSrc.enabled` | Boolean | Funding source toggle | **Server only** | Segment `california-residents` → off; default on |
+| `rel.dashboard.v3` | Boolean | Dashboard v3 redesign rollout | Client | Segment `beta-testers` → on; default 50% rollout by user key |
+| `rel.portfolio.redesign` | Boolean | Portfolio redesign rollout | Client | `user.role` = admin → on; default 25% rollout |
+| `exp.checkout.variant` | String | Checkout A/B/C experiment | Client | 34/33/33 rollout across 3 variations |
+| `exp.onboarding.flow` | String | Onboarding experience experiment | Client | `account.type` = retirement → guided; default 50/50 |
+| `cfg.dashboard.layout` | **JSON** | Dashboard widgets + density | Client | `admins` → admin console; `beta-testers` → expanded; default compact |
+| `lim.trade.maxOrderSize` | **Number** | Max per-order notional | Client | `admins` → 100000; `account.type` = retirement → 25000; default 5000 |
+| `ui.disclosure.variant` | String | Regulatory disclosure copy | Client | `location.region` US-CA → ca-privacy; US-IL → il-fiduciary; default standard |
 
-Run `scripts/create-flags.sh` to create all flags automatically, or create them manually in the LaunchDarkly dashboard.
+### Segments
+
+| Segment | Membership |
+|---------|------------|
+| `beta-testers` | Individually included user keys (`user-123`) |
+| `admins` | Rule: `user.role` is `admin` |
+| `brokerage-accounts` | Rule: `account.type` is `brokerage` (account context kind) |
+| `california-residents` | Rule: `location.region` is `US-CA` (location context kind) |
+
+### Demo users
+
+The host app's top bar has a **Demo context** switcher. Changing the user or
+location rebuilds the multi-context, re-bootstraps from the server and
+re-initializes the React SDK, so every flag re-evaluates.
+
+| User | Role | Account | Expected |
+|------|------|---------|----------|
+| Jane Morgan (`user-123`) | admin | brokerage | In `beta-testers` + `admins` + `brokerage-accounts`: v2 on, dashboard v3 on, KYC and NPPI gates pass, admin dashboard layout, $100k order limit |
+| Robert Chen (`user-456`) | member | brokerage (pending KYC) | Rollouts only, compact layout, $5k limit, secure action denied |
+| Maria Lopez (`user-789`) | member | retirement | Guided onboarding, $25k limit; choose the San Francisco location for the California disclosure and funding source off |
+
+Context attributes are top-level on each context kind (`user.role`,
+`account.type`, `location.region`, `language.primary`) so rules and segments
+reference them directly. The server (`server/src/utils/context-builder.js`)
+and host (`host-app/src/App.jsx` `buildHostContext`) must stay in sync.
 
 ---
 
 ## Documentation
 
+- **[Session replay, Vega and MCP demo](docs/session-replay/README.md)**: session replay setup, traffic generation, Vega, querying sessions with the LaunchDarkly MCP servers (hosted and [launchdarkly/mcp-server](https://github.com/launchdarkly/mcp-server)), and generating Sessions queries with MCP.
 - **[PII Handling & Node SDK Patterns](docs/pii-and-node-sdk-patterns.md)** — 4-layer PII protection model, server-side evaluation patterns, React integration, bootstrap staleness prevention, and a field-by-field flag reference.
 - **[Architecture Questions](arch-questions.md)** — Detailed answers to 13 architecture questions with code examples and best-practice recommendations.
 

@@ -1,0 +1,18 @@
+{
+  "name": "ld-mfe-traffic",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright traffic generator that records realistic LaunchDarkly session replays against the host app",
+  "main": "run-traffic.js",
+  "scripts": {
+    "install-browser": "playwright install chromium",
+    "test": "node --test test/",
+    "test:coverage": "node coverage.js",
+    "traffic": "node run-traffic.js",
+    "traffic:smoke": "node run-traffic.js --sessions 2 --concurrency 1 --fast",
+    "traffic:demo": "node run-traffic.js --sessions 20 --concurrency 4 --error-rate 0.25"
+  },
+  "dependencies": {
+    "playwright": "^1.65.1"
+  }
+}

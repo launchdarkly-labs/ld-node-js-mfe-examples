@@ -10,10 +10,24 @@ import { useFlags } from 'launchdarkly-react-client-sdk';
  */
 const FlagContext = createContext({});
 
-export function FlagProvider({ children }) {
-  const flags = useFlags();
+/**
+ * `serverFlags` is the latest `GET /flags` payload from the Node server.
+ * Flags that are NOT client-side available (the `sec.*` gates) only exist
+ * there: the browser SDK drops them from its flag set as soon as it syncs
+ * with LaunchDarkly, so without this merge they would read `undefined`
+ * after the first stream/poll. SDK values always win for flags it knows.
+ */
+export function FlagProvider({ children, serverFlags }) {
+  const sdkFlags = useFlags();
 
-  const value = useMemo(() => flags, [flags]);
+  const value = useMemo(() => {
+    const merged = { ...sdkFlags };
+    for (const [key, val] of Object.entries(serverFlags || {})) {
+      if (key.startsWith('$')) continue; // $flagsState / $valid metadata
+      if (merged[key] === undefined) merged[key] = val;
+    }
+    return merged;
+  }, [sdkFlags, serverFlags]);
 
   return (
     <FlagContext.Provider value={value}>

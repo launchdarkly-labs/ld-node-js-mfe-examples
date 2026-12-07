@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "React remote MFE — consumes flags from host via shared context",
   "scripts": {
-    "start": "react-scripts start",
+    "start": "PORT=3002 react-scripts start",
     "build": "react-scripts build"
   },
   "dependencies": {

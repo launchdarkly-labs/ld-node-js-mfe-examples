@@ -26,6 +26,11 @@ const FLAG_KEYS = {
   // --- Experiments ---
   CHECKOUT_VARIANT:   'exp.checkout.variant',
   ONBOARDING_FLOW:    'exp.onboarding.flow',
+
+  // --- Configuration (multivariate: JSON / number / string) ---
+  DASHBOARD_LAYOUT:   'cfg.dashboard.layout',     // JSON   — widget set + density, targeted by segment
+  TRADE_LIMIT:        'lim.trade.maxOrderSize',   // number — per account type / role
+  DISCLOSURE_VARIANT: 'ui.disclosure.variant',    // string — regulatory notice by location.region
 };
 
 module.exports = { FLAG_KEYS };
