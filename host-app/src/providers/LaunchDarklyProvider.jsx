@@ -5,8 +5,8 @@ import { readCachedFlags, writeCachedFlags, clearCachedFlags, isCacheFresh } fro
 import { contextHeaders } from '../utils/contextHeaders';
 import { getObservabilityPlugins, setSessionAttributes } from '../observability/plugins';
 
-const LD_CLIENT_ID = process.env.REACT_APP_LD_CLIENT_ID;
-const LD_SERVER_URL = process.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
+const LD_CLIENT_ID = import.meta.env.REACT_APP_LD_CLIENT_ID;
+const LD_SERVER_URL = import.meta.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
 
 /**
  * Derive a stable cache key from the multi-context object so that
@@ -83,14 +83,14 @@ export function createLDProvider(userContext, bootstrapFlags) {
       // Session replay + observability (see observability/plugins.js).
       // Same instances every rebuild, so a context switch continues one session.
       plugins: getObservabilityPlugins(),
-      ...(process.env.REACT_APP_LD_STREAM_URL && {
-        streamUrl: process.env.REACT_APP_LD_STREAM_URL,
+      ...(import.meta.env.REACT_APP_LD_STREAM_URL && {
+        streamUrl: import.meta.env.REACT_APP_LD_STREAM_URL,
       }),
-      ...(process.env.REACT_APP_LD_BASE_URL && {
-        baseUrl: process.env.REACT_APP_LD_BASE_URL,
+      ...(import.meta.env.REACT_APP_LD_BASE_URL && {
+        baseUrl: import.meta.env.REACT_APP_LD_BASE_URL,
       }),
-      ...(process.env.REACT_APP_LD_EVENTS_URL && {
-        eventsUrl: process.env.REACT_APP_LD_EVENTS_URL,
+      ...(import.meta.env.REACT_APP_LD_EVENTS_URL && {
+        eventsUrl: import.meta.env.REACT_APP_LD_EVENTS_URL,
       }),
     },
     reactOptions: {

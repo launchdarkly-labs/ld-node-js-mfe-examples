@@ -10,10 +10,21 @@ const { CUSTOMERS, ACCOUNTS } = require('../../shared/demo-data');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+// Loopback by default: identity comes from caller-set x-user-* headers, so the
+// server must not be reachable from other machines. Set HOST=0.0.0.0 only on
+// a trusted network (e.g. inside a container).
+const HOST = process.env.HOST || '127.0.0.1';
+// Only the demo's own frontends may call the API from a browser. Override with
+// a comma-separated CORS_ORIGINS list.
+const CORS_ORIGINS = (process.env.CORS_ORIGINS
+  || 'http://localhost:3000,http://localhost:3002,http://127.0.0.1:3000,http://127.0.0.1:3002')
+  .split(',').map((o) => o.trim()).filter(Boolean);
 
-// Default cors() reflects requested headers, so the browser observability
-// plugin's traceparent header is allowed (links backend calls to sessions).
-app.use(cors());
+app.disable('x-powered-by');
+// cors() reflects requested headers, so the browser observability plugin's
+// traceparent header is still allowed (links backend calls to sessions).
+// Requests with no Origin (curl, server-to-server) are not affected by CORS.
+app.use(cors({ origin: CORS_ORIGINS }));
 app.use(express.json());
 
 /**
@@ -56,8 +67,8 @@ app.use(simulateRouter);
 
 async function start() {
   await initLDClient();
-  app.listen(PORT, () => {
-    console.log(`LD Server listening on http://localhost:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`LD Server listening on http://${HOST}:${PORT}`);
   });
 }
 

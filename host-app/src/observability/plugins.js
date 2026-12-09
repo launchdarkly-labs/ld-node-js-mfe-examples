@@ -22,9 +22,9 @@
 import Observability, { LDObserve } from '@launchdarkly/observability';
 import SessionReplay, { LDRecord } from '@launchdarkly/session-replay';
 
-const ENABLED = process.env.REACT_APP_LD_SESSION_REPLAY !== 'false';
-const PRIVACY = process.env.REACT_APP_LD_REPLAY_PRIVACY || 'default';
-const LD_SERVER_URL = process.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
+const ENABLED = import.meta.env.REACT_APP_LD_SESSION_REPLAY !== 'false';
+const PRIVACY = import.meta.env.REACT_APP_LD_REPLAY_PRIVACY || 'default';
+const LD_SERVER_URL = import.meta.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
 
 // Headers built by utils/contextHeaders.js carry user/account/location
 // identifiers. Never record them in network captures.
@@ -37,12 +37,16 @@ const REDACTED_HEADERS = [
   'x-user-state',
   'x-user-timezone',
 ];
-const REDACTED_BODY_KEYS = ['ssn', 'ssnFull', 'email', 'phone', 'dateOfBirth', 'accountNumber', 'routingNumber'];
+const REDACTED_BODY_KEYS = [
+  'ssn', 'ssnFull', 'email', 'phone', 'dateOfBirth',
+  'firstName', 'lastName', 'owner',
+  'accountNumber', 'accountNumberFull', 'routingNumber',
+];
 
 const common = {
   serviceName: 'mfe-host-app',
-  version: process.env.REACT_APP_VERSION || 'dev',
-  environment: process.env.REACT_APP_LD_OBS_ENVIRONMENT || 'development',
+  version: import.meta.env.REACT_APP_VERSION || 'dev',
+  environment: import.meta.env.REACT_APP_LD_OBS_ENVIRONMENT || 'development',
   // Fetches to the Node SDK server carry a traceparent header so backend
   // spans/errors link back to the session.
   tracingOrigins: [LD_SERVER_URL, 'localhost'],
@@ -54,11 +58,11 @@ const common = {
   },
   // Show a friendly name in the Sessions list instead of a context hash.
   contextFriendlyName: (context) => context?.user?.key || context?.key,
-  ...(process.env.REACT_APP_LD_OBS_BACKEND_URL && {
-    backendUrl: process.env.REACT_APP_LD_OBS_BACKEND_URL,
+  ...(import.meta.env.REACT_APP_LD_OBS_BACKEND_URL && {
+    backendUrl: import.meta.env.REACT_APP_LD_OBS_BACKEND_URL,
   }),
-  ...(process.env.REACT_APP_LD_OTLP_ENDPOINT && {
-    otel: { otlpEndpoint: process.env.REACT_APP_LD_OTLP_ENDPOINT },
+  ...(import.meta.env.REACT_APP_LD_OTLP_ENDPOINT && {
+    otel: { otlpEndpoint: import.meta.env.REACT_APP_LD_OTLP_ENDPOINT },
   }),
 };
 

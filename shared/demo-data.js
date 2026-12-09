@@ -1,6 +1,10 @@
 /**
  * Simulated customer data for the MFE demo.
  * In production these would come from your identity provider and core banking APIs.
+ *
+ * This module is bundled into the browser apps, so it holds only non-sensitive
+ * fields. Contact details, SSNs, dates of birth and full account numbers live
+ * in server/src/data/customer-pii.js and never reach the client bundle.
  */
 
 const CUSTOMERS = {
@@ -8,11 +12,6 @@ const CUSTOMERS = {
     userId: 'user-123',
     firstName: 'Jane',
     lastName: 'Morgan',
-    email: 'jane.morgan@example.com',
-    phone: '(212) 555-0147',
-    ssn: '***-**-6789',
-    ssnFull: '123-45-6789',
-    dateOfBirth: '1985-03-14',
     role: 'admin',
     kycStatus: 'verified',
     accounts: ['acct-789', 'acct-102'],
@@ -35,11 +34,6 @@ const CUSTOMERS = {
     userId: 'user-456',
     firstName: 'Robert',
     lastName: 'Chen',
-    email: 'robert.chen@example.com',
-    phone: '(415) 555-0293',
-    ssn: '***-**-4321',
-    ssnFull: '987-65-4321',
-    dateOfBirth: '1990-07-22',
     role: 'member',
     kycStatus: 'pending',
     accounts: ['acct-334'],
@@ -62,11 +56,6 @@ const CUSTOMERS = {
     userId: 'user-789',
     firstName: 'Maria',
     lastName: 'Lopez',
-    email: 'maria.lopez@example.com',
-    phone: '(310) 555-0168',
-    ssn: '***-**-2468',
-    ssnFull: '456-78-2468',
-    dateOfBirth: '1978-11-02',
     role: 'member',
     kycStatus: 'verified',
     accounts: ['acct-555'],
@@ -102,7 +91,6 @@ const ACCOUNTS = {
   'acct-789': {
     accountId: 'acct-789',
     accountNumber: '****7234',
-    accountNumberFull: '8291-0047-7234',
     name: 'Individual Brokerage',
     type: 'brokerage',
     status: 'active',
@@ -112,7 +100,6 @@ const ACCOUNTS = {
   'acct-102': {
     accountId: 'acct-102',
     accountNumber: '****1028',
-    accountNumberFull: '4410-0091-1028',
     name: 'Roth IRA',
     type: 'retirement',
     status: 'active',
@@ -122,7 +109,6 @@ const ACCOUNTS = {
   'acct-334': {
     accountId: 'acct-334',
     accountNumber: '****3340',
-    accountNumberFull: '5520-0033-3340',
     name: 'Individual Brokerage',
     type: 'brokerage',
     status: 'pending_kyc',
@@ -132,7 +118,6 @@ const ACCOUNTS = {
   'acct-555': {
     accountId: 'acct-555',
     accountNumber: '****5519',
-    accountNumberFull: '7730-0012-5519',
     name: 'Traditional IRA',
     type: 'retirement',
     status: 'active',
@@ -291,9 +276,5 @@ const PROTECTION_LAYERS = [
     docsUrl: 'https://launchdarkly.com/docs/home/relay-proxy',
   },
 ];
-
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CUSTOMERS, ACCOUNTS, DEMO_LOCATIONS, PORTFOLIO_POSITIONS, RECENT_TRANSACTIONS, PII_FIELD_MAP, PROTECTION_LAYERS };
-}
 
 export { CUSTOMERS, ACCOUNTS, DEMO_LOCATIONS, PORTFOLIO_POSITIONS, RECENT_TRANSACTIONS, PII_FIELD_MAP, PROTECTION_LAYERS };

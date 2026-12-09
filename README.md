@@ -50,6 +50,8 @@ Each code example maps directly to a numbered question in [`arch-questions.md`](
 │   │   ├── bootstrap/
 │   │   │   └── localStorageCache.js  TTL-guarded flag cache
 │   │   └── shared → ../shared/   Symlink to shared package
+│   ├── index.html            Vite HTML entry
+│   ├── vite.config.js        Vite config (ports, REACT_APP_ env prefix)
 │   └── .env.example
 │
 ├── remote-app/           React remote MFE — consumes flags from host via shared context
@@ -60,9 +62,11 @@ Each code example maps directly to a numbered question in [`arch-questions.md`](
 │   │   ├── hooks/
 │   │   │   └── useSharedFlags.js Hook to consume shared flag context
 │   │   └── shared → ../shared/
+│   ├── index.html
+│   ├── vite.config.js
 │   └── package.json
 │
-├── shared/               Shared flag key constants and React context contract
+├── shared/               Shared flag key constants and React context contract (ES modules)
 │   ├── index.js
 │   ├── FlagContext.js    Shared React context definition
 │   ├── flag-keys.js      Central flag key registry (single source of truth)
@@ -98,7 +102,7 @@ Each code example maps directly to a numbered question in [`arch-questions.md`](
 
 ## Prerequisites
 
-- **Node.js** >= 18
+- **Node.js** 24 LTS (22.12 or later is the minimum). The repo root has an `.nvmrc`, so with [nvm](https://github.com/nvm-sh/nvm) run `nvm install` once, then `nvm use` in each new shell.
 - **npm** >= 9
 - A [LaunchDarkly](https://launchdarkly.com) account with:
   - A **server-side SDK key** (for the Express server)
@@ -151,7 +155,7 @@ npm install
 npm run dev    # or: npm start
 ```
 
-The server starts on `http://localhost:3001` (configurable via `PORT` in `.env`).
+The server starts on `http://127.0.0.1:3001` (configurable via `PORT` and `HOST` in `.env`) and accepts browser requests only from the demo apps' origins.
 
 ### 5. Start the host app
 
@@ -161,7 +165,7 @@ npm install
 npm start
 ```
 
-Opens at `http://localhost:3000`. The host app fetches bootstrap flags from the server, then opens a streaming connection to LaunchDarkly.
+The Vite dev server runs at `http://localhost:3000`. The host app fetches bootstrap flags from the server, then opens a streaming connection to LaunchDarkly.
 
 ### 6. Start the remote app (optional)
 
@@ -261,11 +265,15 @@ Each example is a self-contained snippet with its own README. They map 1:1 to th
 |----------|----------|-------------|
 | `LD_SDK_KEY` | Yes | LaunchDarkly server-side SDK key |
 | `PORT` | No | Server port (default: `3001`) |
+| `HOST` | No | Interface to listen on (default: `127.0.0.1`). The server trusts `x-user-*` headers for identity, so keep it on loopback. |
+| `CORS_ORIGINS` | No | Comma-separated browser origins allowed to call the server (default: `http://localhost:3000`, `http://localhost:3002` and their `127.0.0.1` forms) |
 | `LD_STREAM_URI` | No | Override the LD streaming endpoint (Relay Proxy or non-prod instance) |
 | `LD_BASE_URI` | No | Override the LD polling/REST endpoint |
 | `LD_EVENTS_URI` | No | Override the LD events endpoint |
 
 ### Host App (`host-app/.env`)
+
+The host app is built with [Vite](https://vite.dev). Its config exposes variables prefixed `REACT_APP_` (and `VITE_`) to the browser code as `import.meta.env.REACT_APP_*`. Vite reads `.env` when the dev server starts, so restart `npm start` after editing it.
 
 | Variable | Required | Description |
 |----------|----------|-------------|

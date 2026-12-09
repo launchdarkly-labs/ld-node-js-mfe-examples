@@ -1,26 +1,22 @@
 {
   "name": "ld-mfe-remote-app",
   "version": "1.0.0",
-  "description": "React remote MFE — consumes flags from host via shared context",
+  "description": "React remote MFE \u2014 consumes flags from host via shared context",
+  "type": "module",
   "scripts": {
-    "start": "PORT=3002 react-scripts start",
-    "build": "react-scripts build"
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^18.3.0",
-    "react-dom": "^18.3.0",
-    "react-scripts": "^5.0.1"
+    "react-dom": "^18.3.0"
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

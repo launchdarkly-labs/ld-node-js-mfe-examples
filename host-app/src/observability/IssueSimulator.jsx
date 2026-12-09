@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { trackEvent, recordError, sessionReplayEnabled, sessionReplayPrivacy } from './plugins';
 
-const LD_SERVER = process.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
+const LD_SERVER = import.meta.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
 
 /**
  * Demo-only controls that produce the signals session replay searches and

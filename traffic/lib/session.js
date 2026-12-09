@@ -92,11 +92,18 @@ async function runSession(browser, o) {
     tabSince = Date.now();
   };
 
-  // CRA's dev server shows a full-page overlay on unhandled errors (the
-  // "erroring" journey throws one on purpose). Real users on a production
-  // build never see it, so remove it before interacting.
+  // Dev servers can cover the page with an error overlay. Vite shows its
+  // <vite-error-overlay> element for build and HMR errors (not for runtime
+  // errors such as the ones the "erroring" journey throws on purpose); the
+  // older Create React App setup showed #webpack-dev-server-client-overlay on
+  // unhandled errors. Real users on a production build never see either, so
+  // remove whichever is present before interacting. Does nothing if neither is.
   const dismissOverlay = () =>
-    page.evaluate(() => document.getElementById('webpack-dev-server-client-overlay')?.remove()).catch(() => {});
+    page
+      .evaluate(() => {
+        document.querySelectorAll('vite-error-overlay, #webpack-dev-server-client-overlay').forEach((el) => el.remove());
+      })
+      .catch(() => {});
 
   const step = {
     opts: o.opts || {},

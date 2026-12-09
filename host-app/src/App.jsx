@@ -72,7 +72,7 @@ const DISCLOSURES = {
   },
 };
 
-const LD_SERVER = process.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
+const LD_SERVER = import.meta.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
 
 function formatCurrency(n) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);

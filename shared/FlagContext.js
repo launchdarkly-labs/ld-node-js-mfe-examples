@@ -1,4 +1,4 @@
-const { createContext, useContext } = require('react');
+import { createContext, useContext } from 'react';
 
 /**
  * Shared React context that the host app populates with evaluated flag values.
@@ -17,4 +17,4 @@ function useFlagContext() {
   return ctx;
 }
 
-module.exports = { FlagContext, useFlagContext };
+export { FlagContext, useFlagContext };

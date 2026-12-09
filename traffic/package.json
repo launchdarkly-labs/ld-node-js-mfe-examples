@@ -6,7 +6,7 @@
   "main": "run-traffic.js",
   "scripts": {
     "install-browser": "playwright install chromium",
-    "test": "node --test test/",
+    "test": "node --test \"test/**/*.test.js\"",
     "test:coverage": "node coverage.js",
     "traffic": "node run-traffic.js",
     "traffic:smoke": "node run-traffic.js --sessions 2 --concurrency 1 --fast",
@@ -14,5 +14,8 @@
   },
   "dependencies": {
     "playwright": "^1.65.1"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

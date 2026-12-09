@@ -1,29 +1,25 @@
 {
   "name": "ld-mfe-host-app",
   "version": "1.0.0",
-  "description": "React host application — centralizes LaunchDarkly React SDK",
+  "description": "React host application \u2014 centralizes LaunchDarkly React SDK",
+  "type": "module",
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build"
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@launchdarkly/observability": "^1.5.1",
-    "@launchdarkly/session-replay": "^1.2.7",
+    "@launchdarkly/observability": "^1.6.0",
+    "@launchdarkly/session-replay": "^1.2.9",
     "launchdarkly-react-client-sdk": "^3.9.4",
     "react": "^18.3.0",
-    "react-dom": "^18.3.0",
-    "react-scripts": "^5.0.1"
+    "react-dom": "^18.3.0"
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

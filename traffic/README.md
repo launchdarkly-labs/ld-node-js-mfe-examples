@@ -78,6 +78,6 @@ To add a query to the docs, add a matching scenario to `scenarios.js`. If no exi
 
 ## Notes
 
-- In development, the CRA error overlay covers the page after an unhandled error. The generator removes the overlay before each click. Production builds have no overlay.
+- In development, Vite shows an error overlay for build and HMR errors (not for runtime errors). The generator removes any dev-server error overlay before each click. Production builds have no overlay.
 - Sessions appear as completed in LaunchDarkly one to two minutes after they end. Search `completed=false` to see sessions in progress.
 - Each session counts toward the project's session quota. Use a sandbox project for large or `--loop` runs.

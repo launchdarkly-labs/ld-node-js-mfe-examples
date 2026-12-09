@@ -80,7 +80,9 @@ Context attributes are handled separately, with [private attributes](https://lau
 
 Redacted request headers: `authorization`, `cookie`, `x-user-id`, `x-account-id`, `x-user-city`, `x-user-state`, `x-user-timezone`.
 
-Redacted body keys: `ssn`, `ssnFull`, `email`, `phone`, `dateOfBirth`, `accountNumber`, `routingNumber`.
+Redacted body keys: `ssn`, `ssnFull`, `email`, `phone`, `dateOfBirth`, `firstName`, `lastName`, `owner`, `accountNumber`, `accountNumberFull`, `routingNumber`.
+
+The server never returns a full SSN or full account number; responses carry only the masked forms. The full values live in `server/src/data/customer-pii.js`, which the browser apps never import.
 
 ## Verify the setup
 

@@ -1,6 +1,7 @@
 const express = require('express');
 const { CUSTOMERS, ACCOUNTS, PORTFOLIO_POSITIONS, RECENT_TRANSACTIONS } = require('../../../shared/demo-data');
 const { buildContextAudit } = require('../utils/context-builder');
+const { getCustomerProfile } = require('../data/customer-pii');
 
 const router = express.Router();
 
@@ -25,10 +26,8 @@ router.get('/user-profile', (req, res) => {
     .slice(0, 10);
 
   res.json({
-    customer: {
-      ...customer,
-      ssnFull: undefined,
-    },
+    // Masked SSN only; full SSN and full account numbers stay server-side.
+    customer: getCustomerProfile(customer),
     accounts,
     positions,
     transactions,

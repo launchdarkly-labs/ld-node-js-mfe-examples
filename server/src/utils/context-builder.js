@@ -1,4 +1,5 @@
 const { CUSTOMERS, ACCOUNTS } = require('../../../shared/demo-data');
+const { getCustomerProfile } = require('../data/customer-pii');
 
 /**
  * Default location/language fallbacks used when neither the customer record
@@ -143,7 +144,7 @@ function buildLDContext(req) {
  */
 function buildContextAudit(req) {
   const { userId, accountId } = req.user || {};
-  const customer = CUSTOMERS[userId];
+  const customer = getCustomerProfile(CUSTOMERS[userId]);
   const account = ACCOUNTS[accountId];
   const ldContext = buildLDContext(req);
 
@@ -154,10 +155,11 @@ function buildContextAudit(req) {
       lastName: customer?.lastName,
       email: customer?.email,
       phone: customer?.phone,
-      ssn: customer?.ssnFull,
+      // Masked: the browser never receives the full SSN or account number.
+      ssn: customer?.ssn,
       dateOfBirth: customer?.dateOfBirth,
       accountId,
-      accountNumber: account?.accountNumberFull,
+      accountNumber: account?.accountNumber,
       accountType: account?.type,
       role: customer?.role,
       locationProfile: customer?.location,

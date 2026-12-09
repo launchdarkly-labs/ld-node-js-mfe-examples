@@ -4,6 +4,10 @@
  * Every flag key referenced anywhere in the host, remote, or server should be
  * defined here so there is a single source of truth for key strings. This
  * prevents typos and makes it easy to audit which flags exist.
+ *
+ * Everything in shared/ is an ES module ("type": "module" in package.json).
+ * The browser apps import it through Vite; the Node server loads it with
+ * require(), which works for ES modules on Node ^20.19 and >=22.12.
  */
 
 const FLAG_KEYS = {
@@ -33,4 +37,4 @@ const FLAG_KEYS = {
   DISCLOSURE_VARIANT: 'ui.disclosure.variant',    // string — regulatory notice by location.region
 };
 
-module.exports = { FLAG_KEYS };
+export { FLAG_KEYS };

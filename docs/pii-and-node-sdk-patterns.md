@@ -350,7 +350,8 @@ From [`server/src/utils/context-builder.js`](../server/src/utils/context-builder
 ```javascript
 function buildContextAudit(req) {
   const { userId, accountId } = req.user || {};
-  const customer = CUSTOMERS[userId];
+  // Merges server-only contact details; the full SSN is dropped here.
+  const customer = getCustomerProfile(CUSTOMERS[userId]);
   const account = ACCOUNTS[accountId];
   const ldContext = buildLDContext(req);
 
@@ -361,10 +362,10 @@ function buildContextAudit(req) {
       lastName: customer?.lastName,
       email: customer?.email,
       phone: customer?.phone,
-      ssn: customer?.ssnFull,
+      ssn: customer?.ssn,            // masked, e.g. ***-**-6789
       dateOfBirth: customer?.dateOfBirth,
       accountId,
-      accountNumber: account?.accountNumberFull,
+      accountNumber: account?.accountNumber, // masked, e.g. ****7234
       accountType: account?.type,
       role: customer?.role,
     },
@@ -398,8 +399,8 @@ import {
   readCachedFlags, writeCachedFlags, clearCachedFlags, isCacheFresh,
 } from '../bootstrap/localStorageCache';
 
-const LD_CLIENT_ID = process.env.REACT_APP_LD_CLIENT_ID;
-const LD_SERVER_URL = process.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
+const LD_CLIENT_ID = import.meta.env.REACT_APP_LD_CLIENT_ID;
+const LD_SERVER_URL = import.meta.env.REACT_APP_LD_SERVER_URL || 'http://localhost:3001';
 
 // Derive a stable cache key from the multi-context so different
 // users / accounts each get their own cache entry

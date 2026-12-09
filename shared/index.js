@@ -1,4 +1,2 @@
-const { FLAG_KEYS } = require('./flag-keys');
-const { FlagContext, useFlagContext } = require('./FlagContext');
-
-module.exports = { FLAG_KEYS, FlagContext, useFlagContext };
+export { FLAG_KEYS } from './flag-keys.js';
+export { FlagContext, useFlagContext } from './FlagContext.js';
