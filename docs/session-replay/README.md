@@ -1,10 +1,10 @@
 # Session replay, Vega and MCP demo
 
-This demo adds LaunchDarkly [session replay](https://launchdarkly.com/docs/home/observability/session-replay) and [observability](https://launchdarkly.com/docs/sdk/observability) to the MFE host app, generates traffic with Playwright, and queries the recorded sessions three ways:
+This demo adds LaunchDarkly [session replay](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) and [observability](https://launchdarkly.com/docs/sdk/observability?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) to the MFE host app, generates traffic with Playwright, and queries the recorded sessions three ways:
 
 | Path | Where it runs | Guide |
 |---|---|---|
-| [Vega](https://launchdarkly.com/docs/home/observability/vega) | LaunchDarkly UI | [02-vega.md](./02-vega.md) |
+| [Vega](https://launchdarkly.com/docs/home/observability/vega?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) | LaunchDarkly UI | [02-vega.md](./02-vega.md) |
 | LaunchDarkly MCP server | AI client (Claude Code, Cursor, VS Code) | [04-mcp-querying.md](./04-mcp-querying.md) |
 | MCP query generation | AI client output, pasted into the Sessions search bar | [05-mcp-query-generation.md](./05-mcp-query-generation.md) |
 
@@ -15,7 +15,7 @@ Reference material:
 - [search-cheatsheet.md](./search-cheatsheet.md): Sessions search syntax and every signal this app emits
 - [../../traffic/README.md](../../traffic/README.md): traffic generator, journeys and the coverage test
 
-LaunchDarkly's guide [When to use session replay, traces, logs, and Vega](https://launchdarkly.com/docs/guides/observability/when-to-use-session-replay-traces-logs) explains how these signals relate.
+LaunchDarkly's guide [When to use session replay, traces, logs, and Vega](https://launchdarkly.com/docs/guides/observability/when-to-use-session-replay-traces-logs?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) explains how these signals relate.
 
 ## Run order
 

@@ -4,9 +4,9 @@ Syntax and keys for searching this app's sessions in **Observability > Sessions*
 
 References:
 
-- [Search specification](https://launchdarkly.com/docs/home/observability/search): operators, query builder and syntax
-- [Session replay: search attribute reference](https://launchdarkly.com/docs/home/observability/session-replay#search-attribute-reference): every session-level key
-- [Observability settings](https://launchdarkly.com/docs/home/observability/settings): rage click thresholds
+- [Search specification](https://launchdarkly.com/docs/home/observability/search?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples): operators, query builder and syntax
+- [Session replay: search attribute reference](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#search-attribute-reference): every session-level key
+- [Observability settings](https://launchdarkly.com/docs/home/observability/settings?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples): rage click thresholds
 
 Unknown keys are dropped from a query without an error, which widens the results. Confirm keys with the query builder's suggestions or the MCP `get-keys` tool.
 
@@ -86,7 +86,7 @@ events.attributes.tab=security
 events.attributes.step=4
 ```
 
-Track event properties are flattened into `events.attributes.<property>`. See [Search by track event properties](https://launchdarkly.com/docs/home/observability/session-replay#search-by-track-event-properties).
+Track event properties are flattened into `events.attributes.<property>`. See [Search by track event properties](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#search-by-track-event-properties).
 
 ### Clicks
 
@@ -166,4 +166,4 @@ span(demo.region=US-CA)
 https://app.launchdarkly.com/projects/<project-key>/sessions?query=<url-encoded query>
 ```
 
-Encode spaces as `%20`, for example `?query=has_rage_clicks=true%20service_name=mfe-host-app`. See [Deep linking to search queries](https://launchdarkly.com/docs/home/observability/session-replay#deep-linking-to-search-queries).
+Encode spaces as `%20`, for example `?query=has_rage_clicks=true%20service_name=mfe-host-app`. See [Deep linking to search queries](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#deep-linking-to-search-queries).

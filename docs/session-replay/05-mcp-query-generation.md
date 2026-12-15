@@ -1,6 +1,6 @@
 # 05: Generating Sessions queries with MCP
 
-The Sessions search bar accepts the [search query syntax](https://launchdarkly.com/docs/home/observability/search#search-query-syntax), including relationship search (`span()`, `no_span()`, `THEN`), flag evaluation filters and [track event properties](https://launchdarkly.com/docs/home/observability/session-replay#search-by-track-event-properties). In this workflow, an AI client connected to the hosted MCP server writes a query, runs it against recorded sessions, and returns a query string and deep link for the UI. Saved searches can then be shared with people who don't use MCP.
+The Sessions search bar accepts the [search query syntax](https://launchdarkly.com/docs/home/observability/search?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#search-query-syntax), including relationship search (`span()`, `no_span()`, `THEN`), flag evaluation filters and [track event properties](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#search-by-track-event-properties). In this workflow, an AI client connected to the hosted MCP server writes a query, runs it against recorded sessions, and returns a query string and deep link for the UI. Saved searches can then be shared with people who don't use MCP.
 
 ## Prompt template
 
@@ -16,7 +16,7 @@ Rules:
   and one sentence describing what the query matches.
 ```
 
-Paste the raw query into **Observability > Sessions**. The query builder converts it into editable filters. See [Copy and paste queries](https://launchdarkly.com/docs/home/observability/search#copy-and-paste-queries).
+Paste the raw query into **Observability > Sessions**. The query builder converts it into editable filters. See [Copy and paste queries](https://launchdarkly.com/docs/home/observability/search?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#copy-and-paste-queries).
 
 ## Reference queries
 
@@ -47,7 +47,7 @@ If `events.attributes.tab` does not resolve inside `span()`, use it as a session
 
 ## Local server only (Federal and EU)
 
-The local server ([launchdarkly/mcp-server](https://github.com/launchdarkly/mcp-server)) has no observability tools, so it cannot validate queries. On Federal and EU instances, ask the client to build queries from [search-cheatsheet.md](./search-cheatsheet.md) and the [search specification](https://launchdarkly.com/docs/home/observability/search), then verify the count in the Sessions UI.
+The local server ([launchdarkly/mcp-server](https://github.com/launchdarkly/mcp-server)) has no observability tools, so it cannot validate queries. On Federal and EU instances, ask the client to build queries from [search-cheatsheet.md](./search-cheatsheet.md) and the [search specification](https://launchdarkly.com/docs/home/observability/search?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples), then verify the count in the Sessions UI.
 
 ## Common corrections
 

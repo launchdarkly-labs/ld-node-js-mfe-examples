@@ -4,15 +4,15 @@ This demo uses two LaunchDarkly MCP servers:
 
 | | Hosted MCP server | Local MCP server |
 |---|---|---|
-| Reference | [LaunchDarkly hosted MCP server](https://launchdarkly.com/docs/home/getting-started/mcp-hosted) | [launchdarkly/mcp-server](https://github.com/launchdarkly/mcp-server) ([docs](https://launchdarkly.com/docs/home/getting-started/mcp-local)) |
+| Reference | [LaunchDarkly hosted MCP server](https://launchdarkly.com/docs/home/getting-started/mcp-hosted?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) | [launchdarkly/mcp-server](https://github.com/launchdarkly/mcp-server) ([docs](https://launchdarkly.com/docs/home/getting-started/mcp-local?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples)) |
 | Package / endpoint | `https://mcp.launchdarkly.com/mcp` | `@launchdarkly/mcp-server` on npm (v0.7.2) |
 | Authentication | OAuth as your LaunchDarkly member | API access token (`--api-key`) |
 | Flags, AI Configs, experiments, metrics, audit log | Yes | Yes (30 tools) |
 | Sessions, errors, traces, logs | Yes | No |
-| Instances | Commercial | Commercial, [Federal](https://launchdarkly.com/docs/home/infrastructure/federal) and [EU](https://launchdarkly.com/docs/home/infrastructure/eu) |
+| Instances | Commercial | Commercial, [Federal](https://launchdarkly.com/docs/home/infrastructure/federal?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) and [EU](https://launchdarkly.com/docs/home/infrastructure/eu?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) |
 | Read-only option | `?writes=none` | `--scope read` |
 
-Session replay queries in [04-mcp-querying.md](./04-mcp-querying.md) and [05-mcp-query-generation.md](./05-mcp-query-generation.md) require the hosted server. The local server handles the flag side of the demo: reading the targeting that produces each session pattern, checking the audit log for flag changes, and, with write scope, changing targeting between traffic runs. LaunchDarkly recommends the hosted server where it is available ([overview](https://launchdarkly.com/docs/home/getting-started/mcp)).
+Session replay queries in [04-mcp-querying.md](./04-mcp-querying.md) and [05-mcp-query-generation.md](./05-mcp-query-generation.md) require the hosted server. The local server handles the flag side of the demo: reading the targeting that produces each session pattern, checking the audit log for flag changes, and, with write scope, changing targeting between traffic runs. LaunchDarkly recommends the hosted server where it is available ([overview](https://launchdarkly.com/docs/home/getting-started/mcp?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples)).
 
 ## Project configuration
 
@@ -87,14 +87,14 @@ The hosted server's tool list changes over time. List the tools in your client t
 | `find-o11y-project` | Find the project that holds this app's observability data |
 | `get-keys` | List searchable keys and values. Run this before you filter, because unknown keys are dropped without an error. |
 | `search-aggregations` | Counts, top-N and trends, for example `productType: sessions` with `groupBy` |
-| `search-sessions` | List sessions that match a query in [Sessions search syntax](https://launchdarkly.com/docs/home/observability/search) |
+| `search-sessions` | List sessions that match a query in [Sessions search syntax](https://launchdarkly.com/docs/home/observability/search?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) |
 | `get-session-details` | Metadata and links for one session |
 | `search-timeline-events` | Clicks, track events and navigation for one session |
 | `get-session-event-chunks` | Raw replay event chunks |
 | `search-flag-evaluations` | Flag evaluations, for one session or project-wide |
-| `search-error-groups`, `get-error-group` | [Errors](https://launchdarkly.com/docs/home/observability/errors) and their linked sessions |
-| `search-traces`, `get-trace` | [Traces](https://launchdarkly.com/docs/home/observability/traces), including backend spans linked by `traceparent` |
-| `search-logs`, `search-log-patterns` | [Logs](https://launchdarkly.com/docs/home/observability/logs) |
+| `search-error-groups`, `get-error-group` | [Errors](https://launchdarkly.com/docs/home/observability/errors?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) and their linked sessions |
+| `search-traces`, `get-trace` | [Traces](https://launchdarkly.com/docs/home/observability/traces?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples), including backend spans linked by `traceparent` |
+| `search-logs`, `search-log-patterns` | [Logs](https://launchdarkly.com/docs/home/observability/logs?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) |
 | `query-funnel` | Step-by-step drop-off |
 | `load-skill` | Loads LaunchDarkly guidance, such as the observability `querying-patterns` skill (the full filter grammar) |
 
@@ -102,7 +102,7 @@ The hosted server's tool list changes over time. List the tools in your client t
 
 ### Requirements
 
-- An [API access token](https://launchdarkly.com/docs/home/account/api). A Reader role is enough with `--scope read`.
+- An [API access token](https://launchdarkly.com/docs/home/account/api?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples). A Reader role is enough with `--scope read`.
 - Node.js 22.23.4, 24.22.1, 26.12.1 or later. Earlier Node.js releases accept certificate authorities that the repository README flags as compromised.
 
 ```bash
@@ -156,4 +156,4 @@ Tool names as registered in `src/mcp-server/tools/` in v0.7.2:
 
 ## Data handling
 
-MCP tool results are sent to the AI client's model provider. Results can include session details, context attributes and error messages. This app sends redacted contexts and masks PII in replays. For customer demos, use a sandbox project. See [Data sharing and prompt injection](https://launchdarkly.com/docs/home/getting-started/mcp-hosted) in the hosted server docs.
+MCP tool results are sent to the AI client's model provider. Results can include session details, context attributes and error messages. This app sends redacted contexts and masks PII in replays. For customer demos, use a sandbox project. See [Data sharing and prompt injection](https://launchdarkly.com/docs/home/getting-started/mcp-hosted?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) in the hosted server docs.

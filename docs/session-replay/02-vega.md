@@ -1,6 +1,6 @@
 # 02: Investigating sessions with Vega
 
-[Vega](https://launchdarkly.com/docs/home/observability/vega) is LaunchDarkly's investigation agent. It can be launched from a session replay, an error, a trace or a log, and it gathers related spans, errors, flag changes and events for the item it was opened from.
+[Vega](https://launchdarkly.com/docs/home/observability/vega?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) is LaunchDarkly's investigation agent. It can be launched from a session replay, an error, a trace or a log, and it gathers related spans, errors, flag changes and events for the item it was opened from.
 
 Use Vega from the LaunchDarkly UI. To query the same data from an editor, or to combine it with source code, use the MCP server ([04-mcp-querying.md](./04-mcp-querying.md)).
 
@@ -63,4 +63,4 @@ span(span_name="track" key="account_opening_blocked") THEN span(has_errors=true)
 
 - Vega explains causes well. For exact counts, use the Sessions list count or `search-aggregations` through MCP.
 - With `privacySetting: 'strict'`, Vega sees masked text. It works from DOM ids, track events and network data.
-- [Alerts](https://launchdarkly.com/docs/home/observability/alerts) can start Vega automatically with **Auto remediation**. An alert on sessions with `has_errors=true` is a possible follow-on demo.
+- [Alerts](https://launchdarkly.com/docs/home/observability/alerts?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) can start Vega automatically with **Auto remediation**. An alert on sessions with `has_errors=true` is a possible follow-on demo.

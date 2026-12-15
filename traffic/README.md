@@ -1,6 +1,6 @@
 # Traffic generator
 
-[Session replay](https://launchdarkly.com/docs/home/observability/session-replay) records real browsers, so this package drives headless Chromium with Playwright. Each simulated session:
+[Session replay](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) records real browsers, so this package drives headless Chromium with Playwright. Each simulated session:
 
 1. Opens a new browser context, which starts a new LaunchDarkly session.
 2. Loads the app with `?utm_source=traffic-gen&utm_medium=<device>&utm_campaign=<journey>`. The observability plugin records UTM parameters as attributes, so synthetic sessions can be filtered.
