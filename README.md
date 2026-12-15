@@ -104,7 +104,7 @@ Each code example maps directly to a numbered question in [`arch-questions.md`](
 
 - **Node.js** 24 LTS (22.12 or later is the minimum). The repo root has an `.nvmrc`, so with [nvm](https://github.com/nvm-sh/nvm) run `nvm install` once, then `nvm use` in each new shell.
 - **npm** >= 9
-- A [LaunchDarkly](https://launchdarkly.com) account with:
+- A [LaunchDarkly](https://launchdarkly.com/?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) account with:
   - A **server-side SDK key** (for the Express server)
   - A **client-side ID** (for the React host app)
 
@@ -179,7 +179,7 @@ npm start      # serves on http://localhost:3002 so it doesn't collide with the 
 
 ### 7. Generate session replay traffic (optional)
 
-The host app records [session replays](https://launchdarkly.com/docs/home/observability/session-replay) to LaunchDarkly. To generate sessions with Playwright:
+The host app records [session replays](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) to LaunchDarkly. To generate sessions with Playwright:
 
 ```bash
 cd traffic

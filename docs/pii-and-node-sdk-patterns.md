@@ -3,9 +3,9 @@
 This guide explains how this demo application handles personally identifiable information (PII) when using LaunchDarkly feature flags, why a server-side Node SDK evaluation layer is central to the architecture, and how everything is wired together in React.
 
 **Reference links:**
-- [LaunchDarkly User Data Guide](https://launchdarkly.com/docs/guides/account/user-data)
-- [PII Best Practices Blog Post](https://launchdarkly.com/blog/using-launchdarkly-to-target-personally-identifiable-information-pii-during-feature-flag-evaluation-without-leaking-sensitive-data/)
-- [Relay Proxy Documentation](https://launchdarkly.com/docs/home/relay-proxy)
+- [LaunchDarkly User Data Guide](https://launchdarkly.com/docs/guides/account/user-data?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples)
+- [PII Best Practices Blog Post](https://launchdarkly.com/blog/using-launchdarkly-to-target-personally-identifiable-information-pii-during-feature-flag-evaluation-without-leaking-sensitive-data/?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples)
+- [Relay Proxy Documentation](https://launchdarkly.com/docs/sdk/relay-proxy?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples)
 
 ---
 
@@ -237,7 +237,7 @@ The React SDK then uses these values as `bootstrap` data, so the first render al
 
 #### Relay Proxy
 
-For production financial services deployments, a [Relay Proxy](https://launchdarkly.com/docs/home/relay-proxy) adds network-level controls:
+For production financial services deployments, a [Relay Proxy](https://launchdarkly.com/docs/sdk/relay-proxy?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) adds network-level controls:
 
 - **Proxy mode (online):** SDKs connect to the Relay Proxy instead of directly to LD. Evaluation happens locally within your network. However, the Relay Proxy still maintains an outbound connection to LD for flag configuration updates and event forwarding — context data (minus private attributes) still reaches LD via event relay.
 

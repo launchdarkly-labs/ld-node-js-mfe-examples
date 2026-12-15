@@ -2,7 +2,7 @@
 
 This guide queries recorded sessions from an AI client through the LaunchDarkly MCP servers configured in [03-mcp-setup.md](./03-mcp-setup.md). Session, error, trace and log data comes from the hosted server. Flag configuration and audit history come from either server; the tables below name tools from the local server ([launchdarkly/mcp-server](https://github.com/launchdarkly/mcp-server)) where it provides them.
 
-For example prompts from LaunchDarkly, see [Use the MCP server](https://launchdarkly.com/docs/home/getting-started/mcp).
+For example prompts from LaunchDarkly, see [Use the MCP server](https://launchdarkly.com/docs/home/getting-started/mcp?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples).
 
 ## Session context prompt
 
@@ -33,7 +33,7 @@ The **Tools** column lists the tools a correct answer uses.
 |---|---|
 | How many sessions viewed the opening tab, and how many of those were blocked at step 4? | `query-funnel` or `search-aggregations` over `tab_viewed` events with `tab` set to `opening`, then `account_opening_blocked` |
 | For sessions blocked at step 4, what were the values of acctOpn.step4.enabled and acctOpn.v2.enabled? | `search-sessions`, then `search-flag-evaluations` |
-| Why is acctOpn.step4.enabled off for user-456? | `get-feature-flag` (local) shows the prerequisite on `acctOpn.v2.enabled`, which targets the `beta-testers` segment. See [Flag prerequisites](https://launchdarkly.com/docs/home/flags/prereqs). |
+| Why is acctOpn.step4.enabled off for user-456? | `get-feature-flag` (local) shows the prerequisite on `acctOpn.v2.enabled`, which targets the `beta-testers` segment. See [Flag prerequisites](https://launchdarkly.com/docs/home/flags/prereqs?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples). |
 
 ### Frustration and errors
 
@@ -72,5 +72,5 @@ The **Tools** column lists the tools a correct answer uses.
 - **Aggregate first.** Use `search-aggregations` for counts. `search-sessions` returns at most 50 rows per page; use it for examples and links.
 - **Check keys.** An unknown key is dropped from the query without an error, which widens the results. If a count is higher than expected, ask the client to re-check each key with `get-keys`.
 - **Give a time window.** Each tool has its own default window. State one in the prompt, such as "in the last 2 hours".
-- **Ask for links.** The tools return explorer URLs. Deep links use the format in [Session replay: deep linking](https://launchdarkly.com/docs/home/observability/session-replay#deep-linking-to-search-queries).
+- **Ask for links.** The tools return explorer URLs. Deep links use the format in [Session replay: deep linking](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#deep-linking-to-search-queries).
 - **Filter clicks by id.** With `privacySetting: 'strict'`, click text is masked. Every button in this app has an `id`, which `event.id` matches.

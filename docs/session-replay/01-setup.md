@@ -1,6 +1,6 @@
 # 01: Session replay setup
 
-The host app uses the [React Web SDK](https://launchdarkly.com/docs/sdk/client-side/react/react-web) with the observability and session replay plugins described in [React Web SDK observability reference](https://launchdarkly.com/docs/sdk/observability/react-web). The plugins require React Web SDK 3.7 or later. This app uses 3.9.4.
+The host app uses the [React Web SDK](https://launchdarkly.com/docs/sdk/client-side/react/react-web?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples) with the observability and session replay plugins described in [React Web SDK observability reference](https://launchdarkly.com/docs/sdk/observability/react-web?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples). The plugins require React Web SDK 3.7 or later. This app uses 3.9.4.
 
 ## Files changed
 
@@ -43,9 +43,9 @@ new SessionReplay({ ...common, privacySetting: PRIVACY, maskAllInputs: true });
 withLDProvider({ clientSideID, context, options: { ...options, plugins: getObservabilityPlugins() } });
 ```
 
-- `networkRecording` is set on both plugins. On the observability plugin it attaches headers and bodies to traces; on the session replay plugin it shows them in the replay's **Network** tab. See [Configuration for session replay](https://launchdarkly.com/docs/sdk/features/session-replay-config).
-- `tracingOrigins` adds a `traceparent` header to requests to the Node server, which links backend spans to the session. See [Configuration for client-side observability](https://launchdarkly.com/docs/sdk/features/observability-config-client-side).
-- `contextFriendlyName` sets the session identifier shown in the Sessions list and matched by `identifier=`. See [Session replay](https://launchdarkly.com/docs/home/observability/session-replay).
+- `networkRecording` is set on both plugins. On the observability plugin it attaches headers and bodies to traces; on the session replay plugin it shows them in the replay's **Network** tab. See [Configuration for session replay](https://launchdarkly.com/docs/sdk/features/session-replay-config?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples).
+- `tracingOrigins` adds a `traceparent` header to requests to the Node server, which links backend spans to the session. See [Configuration for client-side observability](https://launchdarkly.com/docs/sdk/features/observability-config-client-side?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples).
+- `contextFriendlyName` sets the session identifier shown in the Sessions list and matched by `identifier=`. See [Session replay](https://launchdarkly.com/docs/home/observability/session-replay?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples).
 - The plugin instances are module-scoped. `LaunchDarklyProvider` rebuilds the LaunchDarkly client when the demo context changes, and passing the same instances keeps one recording per browser tab.
 
 ## Environment variables
@@ -64,7 +64,7 @@ The server reads `SIMULATE_ROUTES=false` to disable the `/simulate` routes.
 
 ## Privacy
 
-The [privacy options](https://launchdarkly.com/docs/sdk/features/session-replay-config#privacy) are applied in the browser, so masked data is not sent to LaunchDarkly.
+The [privacy options](https://launchdarkly.com/docs/sdk/features/session-replay-config?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples#privacy) are applied in the browser, so masked data is not sent to LaunchDarkly.
 
 | Setting | Effect | Use in this demo |
 |---|---|---|
@@ -74,7 +74,7 @@ The [privacy options](https://launchdarkly.com/docs/sdk/features/session-replay-
 
 Under `strict`, click text is masked too. Every interactive element in the app has a DOM `id`, so clicks are searchable with `event.id` regardless of the setting.
 
-Context attributes are handled separately, with [private attributes](https://launchdarkly.com/docs/sdk/features/private-attributes). See `docs/pii-and-node-sdk-patterns.md`.
+Context attributes are handled separately, with [private attributes](https://launchdarkly.com/docs/sdk/features/private-attributes?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=growth&utm_content=ld_node_js_mfe_examples). See `docs/pii-and-node-sdk-patterns.md`.
 
 ## Network redaction
 
